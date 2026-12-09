@@ -1504,15 +1504,17 @@ function occLocal(ctx, l) {
   const n = (ctx.situacao.dentro[l.id] || []).length, lot = +l.lotacao || 0;
   return { txt: lot ? `${n}/${lot}` : String(n), cheio: lot > 0 && n >= lot, alerta: (ctx.chamados || []).some(c => c.localId === l.id && c.status !== "resolvido") };
 }
-function svgPin(tipo, cor, n, atr, sel, occ) {
-  const gl = (GLIFOS[tipo] || GLIFOS.outro).map(d => `<path d="${d}"/>`).join("");
+function numPortao(l) { if (!l || l.tipo !== "portao") return ""; const m = (l.nome || "").match(/port[aã]o\s*(\d+)/i); return m ? m[1] : ""; }
+const LIcone = ({ l, s }) => { const n = numPortao(l); return n ? <b style={{ color: "#fff", fontFamily: "Oswald,Inter,sans-serif", fontSize: Math.round(s * 1.05), lineHeight: 1 }}>{n}</b> : <Glifo tipo={l.tipo} s={s} />; };
+function svgPin(tipo, cor, n, atr, sel, occ, num) {
+  const gl = num ? `<text x="24" y="${num.length > 1 ? 30 : 31}" text-anchor="middle" font-family="Oswald,Inter,Arial" font-size="${num.length > 1 ? 18 : 22}" font-weight="700" fill="#fff" stroke="none">${num}</text>` : (GLIFOS[tipo] || GLIFOS.outro).map(d => `<path d="${d}"/>`).join("");
   const badge = n ? `<circle cx="38" cy="9" r="9" fill="${atr ? "#ef4444" : "#fff"}" stroke="${atr ? "#fff" : cor}" stroke-width="2"/><text x="38" y="13" text-anchor="middle" font-family="Inter,Arial" font-size="11" font-weight="800" fill="${atr ? "#fff" : cor}">${n > 99 ? "99+" : n}</text>` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56">
     <ellipse cx="24" cy="53" rx="6" ry="2.2" fill="rgba(0,0,0,.35)"/>
     ${sel ? `<circle cx="24" cy="23" r="22" fill="none" stroke="#facc15" stroke-width="4"/>` : ""}
     <path d="M17 38 L24 51 L31 38 Z" fill="${cor}" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
     <circle cx="24" cy="23" r="18" fill="${cor}" stroke="#fff" stroke-width="3"/>
-    <g transform="translate(14 13) scale(.83)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${gl}</g>
+    ${num ? gl : `<g transform="translate(14 13) scale(.83)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${gl}</g>`}
     ${badge}${occ ? `${occ.alerta ? `<circle cx="24" cy="23" r="21.5" fill="none" stroke="#dc2626" stroke-width="3.5"/>` : ""}<rect x="2" y="57" width="44" height="15" rx="7.5" fill="${occ.cheio ? "#dc2626" : "#fff"}" stroke="${occ.cheio ? "#fff" : cor}" stroke-width="1.5"/><text x="24" y="68" text-anchor="middle" font-family="Inter,Arial" font-size="10.5" font-weight="800" fill="${occ.cheio ? "#fff" : "#111"}">${occ.txt}</text>` : ""}</svg>`.replace('height="56" viewBox="0 0 48 56"', occ ? 'height="74" viewBox="0 0 48 74"' : 'height="56" viewBox="0 0 48 56"');
 }
 function svgSede(escudo) {
@@ -1588,7 +1590,7 @@ function MapaGoogle({ ctx, mini, full, base = "sat", adicionando, onAdd, onPin, 
     filtrarLocais(ctx, tipos).forEach(l => {
       const st = statsLocal(l.id, ctx.atividades); const tam = mini ? .8 : 1; const oc = occLocal(ctx, l); const hh = oc ? 74 : 56;
       const mk = new google.maps.Marker({ map: m, position: { lat: l.lat, lng: l.lng }, title: l.nome + (oc ? ` (${oc.txt} dentro)` : "") + (st.abertas ? ` (${st.abertas} em aberto)` : ""),
-        icon: { url: svgUrl(svgPin(l.tipo, corLocal(l), st.abertas, st.atr, sel === l.id, oc)), scaledSize: new google.maps.Size(48 * tam, hh * tam), anchor: new google.maps.Point(24 * tam, 52 * tam) },
+        icon: { url: svgUrl(svgPin(l.tipo, corLocal(l), st.abertas, st.atr, sel === l.id, oc, numPortao(l))), scaledSize: new google.maps.Size(48 * tam, hh * tam), anchor: new google.maps.Point(24 * tam, 52 * tam) },
         draggable: !mini && ctx.gestor, zIndex: sel === l.id ? 999 : 10 });
       mk.addListener("click", () => cbs.current.onPin && cbs.current.onPin(l.id));
       mk.addListener("dragend", e => ctx.store.save("locais", l.id, { lat: e.latLng.lat(), lng: e.latLng.lng() }).then(() => ctx.notificar("Pin movido")).catch(er => ctx.notificar(traduzErro(er))));
@@ -1635,7 +1637,7 @@ function MapaLeaflet({ ctx, mini, full, base = "sat", adicionando, onAdd, onPin,
     Object.values(pins.current).forEach(p => m.removeLayer(p)); pins.current = {};
     filtrarLocais(ctx, tipos).forEach(l => {
       const st = statsLocal(l.id, ctx.atividades); const tam = mini ? .8 : 1; const oc = occLocal(ctx, l); const w = 48 * tam, h = (oc ? 74 : 56) * tam;
-      const icon = L.divIcon({ className: "", html: `<img class="mpin" src="${svgUrl(svgPin(l.tipo, corLocal(l), st.abertas, st.atr, sel === l.id, oc))}" width="${w}" height="${h}">`, iconSize: [w, h], iconAnchor: [w / 2, 52 * tam] });
+      const icon = L.divIcon({ className: "", html: `<img class="mpin" src="${svgUrl(svgPin(l.tipo, corLocal(l), st.abertas, st.atr, sel === l.id, oc, numPortao(l)))}" width="${w}" height="${h}">`, iconSize: [w, h], iconAnchor: [w / 2, 52 * tam] });
       const mk = L.marker([l.lat, l.lng], { icon, draggable: !mini && ctx.gestor, riseOnHover: true, zIndexOffset: sel === l.id ? 1000 : 0 }).addTo(m);
       mk.bindTooltip(`<b>${l.nome.replace(/</g, "&lt;")}</b>${oc ? `<br>${oc.txt} dentro` : ""}${st.abertas ? `<br>${st.abertas} em aberto` : ""}`, { direction: "top", offset: [0, -52 * tam + 6] });
       mk.on("click", () => cbs.current.onPin && cbs.current.onPin(l.id));
@@ -1751,7 +1753,7 @@ function Mapa({ ctx }) {
             {lista.length === 0 && <div className="empty small">{ctx.locais.length ? "Nenhum local destes tipos." : ctx.gestor ? <>Nenhum local marcado ainda.<br />Toque em <b>Adicionar local</b> e depois no mapa.</> : "Nenhum local marcado ainda."}</div>}
             {lista.slice(0, qtdL).map(x => { const s2 = statsLocal(x.id, ctx.atividades); return (
               <div key={x.id} className="lrow" onClick={() => ctx.setLocalSel(x.id)}>
-                <div className="ldot" style={{ "--c": corLocal(x) }}><Glifo tipo={x.tipo} s={16} /></div>
+                <div className="ldot" style={{ "--c": corLocal(x) }}><LIcone l={x} s={16} /></div>
                 <div className="grow" style={{ minWidth: 0 }}><div className="ell" style={{ fontWeight: 600 }}>{x.nome}</div><div className="small muted">{(TIPOS_LOCAL[x.tipo] || TIPOS_LOCAL.outro)[0]}</div></div>
                 {s2.atr > 0 && <Chip cor="#ef4444">{s2.atr} atrasada{s2.atr > 1 ? "s" : ""}</Chip>}<span className="small muted" style={{ whiteSpace: "nowrap" }}>{s2.abertas} em aberto</span>
               </div>); })}
@@ -1762,7 +1764,7 @@ function Mapa({ ctx }) {
             <div style={{ padding: 16 }}>
               <button className="back" style={{ marginBottom: 10 }} onClick={() => ctx.setLocalSel(null)}><Icon n="left" s={16} />Todos os locais</button>
               <div className="row" style={{ alignItems: "flex-start" }}>
-                <div className="ldot" style={{ "--c": corLocal(l), width: 44, height: 44 }}><Glifo tipo={l.tipo} s={21} /></div>
+                <div className="ldot" style={{ "--c": corLocal(l), width: 44, height: 44 }}><LIcone l={l} s={21} /></div>
                 <div className="grow"><h3 style={{ fontSize: 18, margin: 0, fontFamily: "Oswald,Inter,sans-serif", textTransform: "uppercase" }}>{l.nome}</h3><div className="small muted">{(TIPOS_LOCAL[l.tipo] || TIPOS_LOCAL.outro)[0]}</div></div>
                 {ctx.gestor && <button className="ib" title="Editar local" onClick={() => ctx.abrirLocal(l)}><Icon n="edit" s={14} /></button>}
               </div>
@@ -2923,7 +2925,7 @@ function ConfigAcesso({ ctx }) {
       <div className="list">
         {esp.length === 0 && <div className="empty small">Nenhum ainda. Ative abaixo ou crie pins no mapa.</div>}
         {esp.map(l => <div key={l.id} className="lrow" style={{ cursor: "default" }}>
-          <div className="ldot" style={{ "--c": corLocal(l) }}><Glifo tipo={l.tipo} s={15} /></div>
+          <div className="ldot" style={{ "--c": corLocal(l) }}><LIcone l={l} s={15} /></div>
           <div className="grow"><b>{l.nome}</b><div className="small muted">{(ctx.situacao.dentro[l.id] || []).length} dentro agora</div></div>
           <label className="small">Lotação <input type="number" min="0" defaultValue={l.lotacao || 0} onBlur={e => salvarLocal(l, { lotacao: Math.max(0, +e.target.value || 0) })} style={{ width: 70, padding: "6px 8px", border: "1px solid var(--line)", borderRadius: 8 }} /></label>
           <button className="ib" title="Tirar controle de acesso" onClick={() => salvarLocal(l, { acesso: false })}><Icon n="x" s={13} /></button>
@@ -2931,7 +2933,7 @@ function ConfigAcesso({ ctx }) {
       </div>
       {outros.length > 0 && <><div className="small" style={{ fontWeight: 700, margin: "16px 0 8px" }}>Outros locais do mapa</div>
         <div className="list">{outros.slice(0, qtdO).map(l => <div key={l.id} className="lrow" style={{ cursor: "default" }}>
-          <div className="ldot" style={{ "--c": corLocal(l) }}><Glifo tipo={l.tipo} s={15} /></div><div className="grow">{l.nome}</div>
+          <div className="ldot" style={{ "--c": corLocal(l) }}><LIcone l={l} s={15} /></div><div className="grow">{l.nome}</div>
           <button className="btn sm" onClick={() => salvarLocal(l, { acesso: true, lotacao: l.lotacao || 0 })}>Ativar portaria</button></div>)}</div>
         <VerMais total={outros.length} mostrando={qtdO} onMais={() => setQtdO(qtdO + 6)} /></>}
       <button className="btn sm" style={{ marginTop: 12 }} onClick={() => ctx.ir("mapa")}><Icon n="pin" s={14} />Criar novo portão no mapa</button>
