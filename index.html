@@ -400,6 +400,20 @@ input,select,textarea{font-family:inherit;font-size:14px}
 .pcard .nm{font-size:11pt;font-weight:800;text-transform:uppercase}
 .pcard .fn{font-size:8pt;font-weight:700;margin-top:1mm}
 .pcard .cd{font-size:8pt;font-family:monospace;margin-top:1mm}
+.tgrid{display:grid;grid-template-columns:95mm 95mm;gap:4mm;justify-content:center}
+.tarj{position:relative;width:95mm;height:230mm;border:0.4mm dashed #888;border-radius:6mm;display:flex;flex-direction:column;align-items:center;font-family:Inter,Arial,sans-serif;page-break-inside:avoid;overflow:hidden;padding-top:46mm;box-sizing:border-box}
+.tarj .furo{position:absolute;top:8mm;left:50%;width:30mm;height:30mm;margin-left:-15mm;border:0.4mm dashed #888;border-radius:50%}
+.tarj .corte{position:absolute;top:0;left:50%;width:0;height:12mm;border-left:0.4mm dashed #888}
+.tarj .tfaixa{width:100%;color:#fff;text-align:center;padding:3mm 2mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.tarj .tfaixa.fim{margin-top:auto;height:8mm;padding:0}
+.tarj .tev{font-size:9pt;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.tarj .tcat{font-size:22pt;font-weight:900;text-transform:uppercase;line-height:1.1}
+.tarj svg{width:80mm;height:80mm;margin-top:6mm}
+.tarj .tcod{font-family:monospace;font-size:14pt;letter-spacing:.15em;font-weight:700;margin-top:2mm}
+.tarj .tport{font-size:10pt;font-weight:700;margin-top:3mm;text-align:center;padding:0 4mm}
+.tarj .tplaca{font-size:12pt;font-weight:700;margin-top:6mm;display:flex;gap:2mm;align-items:flex-end;width:75mm}
+.tarj .tplaca span{flex:1;border-bottom:0.4mm solid #000;height:7mm}
+.tarj .tobs{font-size:8pt;text-align:center;margin-top:6mm;padding:0 6mm;color:#333}
 .cartaz{text-align:center;font-family:Inter,Arial,sans-serif;padding-top:20mm}
 .cartaz h1{font-size:28pt;margin:0}.cartaz h2{font-size:20pt;margin:4mm 0 10mm;text-transform:uppercase;letter-spacing:.1em}
 .cartaz svg{width:120mm;height:120mm}.cartaz p{font-size:16pt;font-weight:700}
@@ -2284,7 +2298,8 @@ const CATEGORIAS_SUGERIDAS = [
   { nome: "Prefeitura", cor: "#16a34a", cota: 0, aprovacaoAuto: false, publica: true },
   { nome: "Convidado", cor: "#ca8a04", cota: 0, aprovacaoAuto: false, publica: true },
   { nome: "Imprensa", cor: "#9333ea", cota: 0, aprovacaoAuto: false, publica: true },
-  { nome: "Staff", cor: "#111111", cota: 0, aprovacaoAuto: true, publica: false }
+  { nome: "Staff", cor: "#111111", cota: 0, aprovacaoAuto: true, publica: false },
+  { nome: "Veículo", cor: "#ea580c", cota: 0, aprovacaoAuto: false, publica: false }
 ];
 const CORES_CAT = ["#2563eb", "#16a34a", "#ca8a04", "#9333ea", "#dc2626", "#ea580c", "#0891b2", "#db2777", "#111111", "#6b7280"];
 
@@ -2866,6 +2881,21 @@ async function sincronizarPublico(ctx, extra) {
 /* ---------------------------- Pulseiras em branco (gestor) ---------------------------- */
 function htmlPulseiras(ctx, pls, formato) {
   const ev = esc(ctx.org.nome || CLUBE.nome);
+  if (formato === "tarjeta") {
+    const tj = pls.map(pl => {
+      const cat = ctx.mapCat[pl.categoriaId]; const cor = cat ? cat.cor : "#111"; const cn = cat ? esc(cat.nome) : "Veículo autorizado";
+      const portoes = cat ? (cat.espacos || []).map(id => (ctx.mapL[id] || {}).nome).filter(Boolean).map(n => esc(n.split(" - ")[0])).join(", ") : "";
+      return `<div class="tarj"><div class="furo"></div><div class="corte"></div>
+        <div class="tfaixa" style="background:${cor}"><div class="tev">${ev}</div><div class="tcat">${cn}</div></div>
+        ${svgQR(PREFIXO_QR + pl.codigo, 300)}
+        <div class="tcod">${pl.codigo}</div>
+        ${portoes ? `<div class="tport">Entrada: ${portoes}</div>` : ""}
+        <div class="tplaca">Placa: <span></span></div>
+        <div class="tobs">Deixe pendurado no retrovisor, com o QR virado para fora.<br>Uso único: vale uma entrada${pl.dia ? `, só em ${fmt(pl.dia)}` : ""}.</div>
+        <div class="tfaixa fim" style="background:${cor}"></div></div>`;
+    }).join("");
+    return `<div class="tgrid">${tj}</div>`;
+  }
   const itens = pls.map(pl => {
     const cat = ctx.mapCat[pl.categoriaId]; const cor = cat ? cat.cor : "#111"; const qr = svgQR(PREFIXO_QR + pl.codigo, 100);
     const nome = pl.nome ? esc(pl.nome) : ""; const cn = cat ? esc(cat.nome) : "Credencial";
@@ -2902,7 +2932,7 @@ function Pulseiras({ ctx }) {
         <div className="fld" style={{ margin: 0, width: 120 }}><label>Quantidade</label><input type="number" min="1" max="1000" value={n} onChange={e => setN(e.target.value)} /></div>
         <div className="fld" style={{ margin: 0, minWidth: 200 }}><label>Cor / categoria</label><select value={cat} onChange={e => setCat(e.target.value)}><option value="">Escolha</option>{ctx.categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></div>
         <div className="fld" style={{ margin: 0, minWidth: 170 }}><label>Vale só no dia (opcional)</label><input type="date" value={dia} onChange={e => setDia(e.target.value)} /></div>
-        <div className="fld" style={{ margin: 0, minWidth: 220 }}><label>Formato</label><select value={formato} onChange={e => setFormato(e.target.value)}><option value="tira">Tira de pulseira (25 x 254 mm)</option><option value="cartao">Etiquetas / cartões (3 por linha)</option></select></div>
+        <div className="fld" style={{ margin: 0, minWidth: 220 }}><label>Formato</label><select value={formato} onChange={e => setFormato(e.target.value)}><option value="tira">Tira de pulseira (25 x 254 mm)</option><option value="tarjeta">Tarjeta de carro para retrovisor (2 por folha A4)</option><option value="cartao">Etiquetas / cartões (3 por linha)</option></select></div>
         <button className="btn pri" disabled={busy} onClick={gerar}><Icon n="print" s={15} />{busy ? "Gerando..." : "Gerar e imprimir"}</button>
       </div>
       <div className="small muted" style={{ marginTop: 10 }}>Cada QR é único e vale <b>uma única entrada</b>, pelos portões da categoria escolhida. Depois de bipado, qualquer nova leitura mostra JÁ BIPADO. Se escolher um dia, o QR só vale nesse dia.</div>
@@ -2961,7 +2991,7 @@ function ConfigAcesso({ ctx }) {
     </div>
     <div className="card">
       <div className="ch"><h3>Categorias de credencial</h3><div className="grow" /><button className="btn sm pri" onClick={() => setEdit({})}><Icon n="plus" s={14} />Nova</button></div>
-      {ctx.categorias.length === 0 && <div className="empty small">Nenhuma categoria.<br /><button className="btn sm" style={{ marginTop: 10 }} onClick={sugeridas}>Criar Olheiro, Prefeitura, Convidado, Imprensa e Staff</button></div>}
+      {ctx.categorias.length === 0 && <div className="empty small">Nenhuma categoria.<br /><button className="btn sm" style={{ marginTop: 10 }} onClick={sugeridas}>Criar Olheiro, Prefeitura, Convidado, Imprensa, Staff e Veículo</button></div>}
       <div className="list">{ctx.categorias.map(c => <div key={c.id} className="lrow" onClick={() => setEdit(c)}>
         <span className="dotc" style={{ background: c.cor, width: 14, height: 14 }} />
         <div className="grow" style={{ minWidth: 0 }}><b>{c.nome}</b><div className="small muted ell">{(c.espacos || []).map(id => (ctx.mapL[id] || {}).nome).filter(Boolean).join(", ") || "sem acesso a nenhum espaço"}</div></div>
