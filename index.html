@@ -333,19 +333,19 @@ input,select,textarea{font-family:inherit;font-size:14px}
 .cam .lado{position:absolute;bottom:10px;right:10px;display:flex;gap:8px;z-index:2}
 .cam .lado .btn{background:rgba(255,255,255,.92);border:0}
 .flash{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;text-align:center;padding:16px;cursor:pointer;margin:0!important;border-radius:0!important}
-.flash.ok{background:#15803d!important;color:#fff!important}.flash.no{background:#b91c1c}.flash.warn,.flash.cheio{background:#a16207}
+.flash.ok{background:#15803d!important;color:#fff!important}.flash.no{background:#b91c1c}.flash.warn,.flash.cheio,.flash.usado{background:#a16207}
 .flash .btn{color:#111;background:#fff;border-color:#fff}
 .flash .fbig{font-family:Oswald,Inter,sans-serif;font-size:42px;font-weight:700;letter-spacing:.04em}
 .flash .fnome{font-size:21px;font-weight:800}
 .flash .ffun{font-size:13px;font-weight:700;background:rgba(255,255,255,.2);border-radius:20px;padding:3px 12px}
 .flash .fmot{font-size:14px;font-weight:600;max-width:420px}
 .res{border-radius:16px;padding:16px 18px!important;display:flex;gap:14px;align-items:center;border:2px solid transparent;margin:0!important;font-size:14px}
-.res.ok{background:#ecfdf5;border-color:#16a34a;color:var(--text)}.res.no{background:#fef2f2;border-color:#dc2626}.res.warn,.res.cheio{background:#fffbeb;border-color:#d97706}
+.res.ok{background:#ecfdf5;border-color:#16a34a;color:var(--text)}.res.no{background:#fef2f2;border-color:#dc2626}.res.warn,.res.cheio,.res.usado{background:#fffbeb;border-color:#d97706}
 .res .big{font-family:Oswald,Inter,sans-serif;font-size:30px;font-weight:700;letter-spacing:.03em}
-.res.ok .big{color:#15803d}.res.no .big{color:#b91c1c}.res.warn .big,.res.cheio .big{color:#a16207}
+.res.ok .big{color:#15803d}.res.no .big{color:#b91c1c}.res.warn .big,.res.cheio .big,.res.usado .big{color:#a16207}
 .res .nome{font-size:19px;font-weight:800;margin-top:2px}
 .pt{width:10px;height:10px;border-radius:50%;flex:none;padding:0!important;margin:0!important;background:#16a34a}
-.pt.no{background:#dc2626}.pt.warn,.pt.cheio{background:#d97706}
+.pt.no{background:#dc2626}.pt.warn,.pt.cheio,.pt.usado{background:#d97706}
 .inp,.cod{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;outline:none;font-size:15px}
 .cod{flex:1;min-width:0;letter-spacing:.08em;font-weight:700}
 .inp:focus,.cod:focus{border-color:var(--pri)}
@@ -2321,9 +2321,12 @@ function avaliarAcesso(ctx, pl, local, modo) {
   const k = local.id + "|" + pl.codigo; const entrou = ctx.situacao.ult[k];
   if (modo === "saida") return entrou ? r("ok", "Saída registrada") : r("warn", "Saída sem entrada registrada neste espaço");
   if (modo === "encerrar") return r("ok", "Pulseira encerrada. Pode rasgar.");
+  if (pl.status === "usada" || pl.usadaEm) {
+    const onde = (ctx.mapL[pl.usadaLocalId] || {}).nome || "outro portão"; const quem = (ctx.mapM[pl.usadaPor] || {}).nome;
+    return r("usado", `Este QR já foi bipado às ${hhmm(pl.usadaEm)} no ${onde}${quem ? ` (porteiro: ${quem})` : ""}.`);
+  }
   if (!cat) return r("no", "Pulseira sem categoria");
   if (!(cat.espacos || []).includes(local.id)) return r("no", `${cat.nome} não tem acesso a ${local.nome}`);
-  if (entrou) return r("no", `Esta pulseira já está dentro de ${local.nome} (entrou às ${hhmm(entrou.em)}). Pode ser cópia ou foto do QR.`);
   const lot = +local.lotacao || 0; const n = (ctx.situacao.dentro[local.id] || []).length;
   if (lot > 0 && n >= lot) return r("cheio", `${local.nome} está lotado (${n}/${lot}). Aguarde uma saída.`);
   return r("ok", lot > 0 ? `Lotação: ${n + 1}/${lot}` : "Acesso liberado");
@@ -2434,7 +2437,7 @@ const CredStatus = ({ s }) => { const x = STATUS_CRED[s] || STATUS_CRED.pendente
 function PainelJogo({ ctx, ir }) {
   const [qtd, setQtd] = useState(10); const [qtdR, setQtdR] = useState(8);
   const hoje = hojeISO();
-  const emitidas = ctx.pulseirasHoje.filter(p => p.status === "ativa" || p.status === "encerrada");
+  const emitidas = ctx.pulseirasHoje.filter(p => p.status === "ativa" || p.status === "usada" || p.status === "encerrada");
   const presentes = {}; Object.values(ctx.situacao.ult).forEach(r => { presentes[r.codigo] = presentes[r.codigo] || []; presentes[r.codigo].push(r); });
   const listaPres = Object.entries(presentes).map(([codigo, regs]) => { const pl = ctx.mapPulHoje[codigo]; const cred = pl && ctx.mapCred[pl.credCpf]; return { codigo, regs, pl, cred, cat: pl && ctx.mapCat[pl.categoriaId] }; })
     .sort((a, b) => ((a.cat && a.cat.nome) || "").localeCompare((b.cat && b.cat.nome) || "") || ((a.cred && a.cred.nome) || "").localeCompare((b.cred && b.cred.nome) || ""));
@@ -2448,7 +2451,7 @@ function PainelJogo({ ctx, ir }) {
       <div className="kpi" style={{ "--c": "#16a34a" }}><span>Presentes agora</span><b>{listaPres.length}</b></div>
       <div className="kpi" style={{ "--c": abertos.length ? "#dc2626" : "#94a3b8" }} onClick={() => ir("chamados")}><span>Chamados abertos</span><b>{abertos.length}</b></div>
       <div className="kpi" style={{ "--c": "#d97706" }} onClick={() => ir("credenciados")}><span>Cadastros pendentes</span><b>{pend.length}</b></div>
-      <div className="kpi" style={{ "--c": "#111" }}><span>Negados hoje</span><b>{negados.length}</b></div>
+      <div className="kpi" style={{ "--c": "#111" }}><span>Negados / já bipados</span><b>{negados.length}</b></div>
     </div>
     {abertos.length > 0 && <div className="card alertcard" style={{ marginBottom: 18 }} onClick={() => ir("chamados")}>
       <Icon n="alert" s={22} /><div className="grow"><b>{abertos.length} chamado{abertos.length > 1 ? "s" : ""} em aberto</b><div className="small">{abertos.slice(0, 3).map(c => `${(ctx.mapL[c.localId] || {}).nome || "Portaria"}: ${c.tipo === "averiguacao" ? "averiguação" : "ajuda"}`).join(" · ")}</div></div><Icon n="right" />
@@ -2507,8 +2510,8 @@ function Balcao({ ctx }) {
   const cred = cpfSel ? ctx.mapCred[cpfSel] : null;
   const cat = cred ? ctx.mapCat[cred.categoriaId] : null;
   const hoje = hojeISO();
-  const jaHoje = cred ? ctx.pulseirasHoje.filter(p => p.credCpf === cred.cpf && p.status === "ativa") : [];
-  const usadosCat = cat ? ctx.pulseirasHoje.filter(p => p.categoriaId === cat.id && (p.status === "ativa" || p.status === "encerrada")).length : 0;
+  const jaHoje = cred ? ctx.pulseirasHoje.filter(p => p.credCpf === cred.cpf && (p.status === "ativa" || p.status === "usada")) : [];
+  const usadosCat = cat ? ctx.pulseirasHoje.filter(p => p.categoriaId === cat.id && (p.status === "ativa" || p.status === "usada" || p.status === "encerrada")).length : 0;
   const cotaCheia = cat && cat.cota > 0 && usadosCat >= cat.cota;
   const podeAprovar = ctx.gestor || (cat && cat.aprovacaoAuto);
   const pronto = cred && cred.status === "aprovado" && cat && !cotaCheia && (!jaHoje.length || subst);
@@ -2660,10 +2663,19 @@ function Portaria({ ctx }) {
     try {
       await ctx.store.save("registros", id, reg);
       if (modo === "encerrar" && r.resultado === "ok" && r.pl) await ctx.store.save("pulseiras", r.pl.codigo, { status: "encerrada", encerradaEm: agora });
+      if (modo === "entrada" && r.resultado === "ok" && r.pl) await ctx.store.save("pulseiras", r.pl.codigo, { status: "usada", usadaEm: agora, usadaLocalId: local.id, usadaPor: ctx.meuId });
     } catch (e) { ctx.notificar(traduzErro(e)); }
     const tudo = { ...r, reg: { ...reg, id } };
     setRes(tudo); setFlash(tudo); bip(r.resultado === "ok" ? "ok" : r.resultado === "no" ? "no" : "warn");
-    clearTimeout(tFlash.current); tFlash.current = setTimeout(() => setFlash(null), r.resultado === "ok" ? 2600 : 6000);
+    clearTimeout(tFlash.current); tFlash.current = setTimeout(() => setFlash(null), r.resultado === "ok" ? 2600 : r.resultado === "usado" ? 20000 : 6000);
+  }
+  async function liberarManual(x) {
+    const { ctx, local } = estado.current;
+    const reg = { em: Date.now(), dia: hojeISO(), codigo: x.reg.codigo, cpf: x.reg.cpf, nome: x.reg.nome, categoriaId: x.reg.categoriaId, localId: local.id, modo: "entrada", resultado: "ok",
+      motivo: "Entrada liberada pelo porteiro (QR já bipado antes)", origem: "manual", liberadoManual: true, por: ctx.meuId };
+    const id = uid();
+    try { await ctx.store.save("registros", id, reg); bip("ok"); ctx.notificar("Entrada liberada"); } catch (e) { ctx.notificar(traduzErro(e)); }
+    clearTimeout(tFlash.current); setFlash(null); setRes({ ...x, resultado: "ok", motivo: reg.motivo, reg: { ...reg, id } });
   }
   function chamar(tipo, extra) {
     ctx.store.save("chamados", uid(), { em: Date.now(), dia: hojeISO(), localId: local.id, tipo, status: "aberto", por: ctx.meuId, porNome: ctx.eu ? ctx.eu.nome : "", ...extra })
@@ -2671,7 +2683,7 @@ function Portaria({ ctx }) {
   }
   if (!esp.length) return <div className="card empty">Nenhum espaço com controle de acesso ainda.<br />{ctx.gestor ? <>Abra <b>Categorias e espaços</b> e marque quais locais do mapa têm portaria.</> : "Peça a um gestor para configurar os espaços."}</div>;
   const n = (ctx.situacao.dentro[local.id] || []).length; const lot = +local.lotacao || 0;
-  const titulos = { ok: modo === "entrada" ? "LIBERADO" : modo === "saida" ? "SAÍDA OK" : "ENCERRADA", no: "NEGADO", warn: "ATENÇÃO", cheio: "LOTADO" };
+  const titulos = { ok: modo === "entrada" ? "LIBERADO" : modo === "saida" ? "SAÍDA OK" : "ENCERRADA", no: "NEGADO", warn: "ATENÇÃO", cheio: "LOTADO", usado: "JÁ BIPADO" };
   const recentes = ctx.registros.filter(r => r.localId === local.id && r.dia === hojeISO()).sort((a, b) => b.em - a.em).slice(0, 6);
   const abertoAqui = ctx.chamados.filter(c => c.localId === local.id && c.status !== "resolvido");
   const info = x => x ? [x.cat && x.cat.nome, x.cred && x.cred.entidade].filter(Boolean).join(" · ") : "";
@@ -2683,16 +2695,18 @@ function Portaria({ ctx }) {
         <div className="seg">
           <button className={modo === "entrada" ? "on" : ""} onClick={() => setModo("entrada")}><Icon n="right" s={15} />Entrada</button>
           <button className={modo === "saida" ? "on" : ""} onClick={() => setModo("saida")}><Icon n="left" s={15} />Saída</button>
-          <button className={modo === "encerrar" ? "on" : ""} onClick={() => setModo("encerrar")}><Icon n="x" s={15} />Saída final (rasgar)</button>
         </div>
-        {modo === "encerrar" && <div className="small muted" style={{ marginTop: 8 }}>A pulseira lida aqui perde a validade na hora. Depois de ler, rasgue.</div>}
+        <div className="small muted" style={{ marginTop: 8 }}>Cada QR vale uma única entrada. Se for bipado de novo, aparece JÁ BIPADO.</div>
       </div>
       <Camera onTexto={aoLer} overlay={flash && <div className={"flash " + flash.resultado} onClick={() => setFlash(null)}>
         <div className="fbig">{titulos[flash.resultado]}</div>
         <div className="fnome">{flash.cred ? flash.cred.nome : flash.reg.nome || (flash.reg.codigo ? "Pulseira " + flash.reg.codigo : "Não reconhecida")}</div>
         {info(flash) && <div className="ffun">{info(flash)}</div>}
         <div className="fmot">{flash.motivo}</div>
-        {flash.resultado !== "ok" && <button className="btn sm" onClick={e => { e.stopPropagation(); chamar("averiguacao", { codigo: flash.reg.codigo, nome: flash.reg.nome, motivo: flash.motivo, registroId: flash.reg.id, modo: flash.reg.modo }); setFlash(null); }}><Icon n="alert" s={14} />Chamar supervisor</button>}
+        {flash.resultado !== "ok" && <div className="row wrap" style={{ gap: 8, justifyContent: "center" }}>
+          {flash.resultado === "usado" && <button className="btn" onClick={e => { e.stopPropagation(); liberarManual(flash); }}><Icon n="check" s={15} />Liberar entrada</button>}
+          <button className="btn" onClick={e => { e.stopPropagation(); chamar("averiguacao", { codigo: flash.reg.codigo, nome: flash.reg.nome, motivo: flash.motivo, registroId: flash.reg.id, modo: flash.reg.modo }); setFlash(null); }}><Icon n="alert" s={15} />Chamar supervisor</button>
+        </div>}
       </div>} />
       <CampoCodigo onCodigo={aoLer} placeholder="Ou digite o código da pulseira" />
       <div className="card" style={{ padding: 14 }}>
@@ -2708,6 +2722,10 @@ function Portaria({ ctx }) {
         {info(res) && <div className="small" style={{ fontWeight: 600 }}>{info(res)}</div>}
         {res.cred && <div className="small muted">{cpfOculto(res.cred.cpf)}</div>}
         <div style={{ marginTop: 6 }}>{res.motivo}</div>
+        {res.resultado === "usado" && <div className="row wrap" style={{ gap: 8, marginTop: 10 }}>
+          <button className="btn sm pri" onClick={() => liberarManual(res)}><Icon n="check" s={14} />Liberar entrada</button>
+          <button className="btn sm" onClick={() => chamar("averiguacao", { codigo: res.reg.codigo, nome: res.reg.nome, motivo: res.motivo, registroId: res.reg.id, modo: "entrada" })}><Icon n="alert" s={14} />Chamar supervisor</button>
+        </div>}
       </div></div> : <div className="card empty">Aguardando leitura...</div>}
       <div className="card">
         <div className="ch"><h3>Últimas leituras aqui</h3></div>
@@ -2827,7 +2845,7 @@ function htmlPulseiras(ctx, pls, formato) {
     const cat = ctx.mapCat[pl.categoriaId]; const cor = cat ? cat.cor : "#111"; const qr = svgQR(PREFIXO_QR + pl.codigo, 100);
     const nome = pl.nome ? esc(pl.nome) : ""; const cn = cat ? esc(cat.nome) : "Credencial";
     return formato === "tira"
-      ? `<div class="pband"><div class="fecho"></div><div class="cor" style="background:${cor}"></div>${qr}<div class="tx"><div class="ev">${ev}</div><div class="nm">${cn}</div><div class="fn">${nome || "Uso único · válida só no dia da entrega"}</div><div class="cd">${pl.codigo}${pl.dia ? " · " + fmt(pl.dia) : ""}</div></div>${qr}<div class="cor" style="background:${cor}"></div><div class="fecho" style="border-right:0;border-left:0.3mm dashed #bbb"></div></div>`
+      ? `<div class="pband"><div class="fecho"></div><div class="cor" style="background:${cor}"></div>${qr}<div class="tx"><div class="ev">${ev}</div><div class="nm">${cn}</div><div class="fn">${nome || "Uso único: vale uma entrada"}</div><div class="cd">${pl.codigo}${pl.dia ? " · " + fmt(pl.dia) : ""}</div></div>${qr}<div class="cor" style="background:${cor}"></div><div class="fecho" style="border-right:0;border-left:0.3mm dashed #bbb"></div></div>`
       : `<div class="pcard" style="border-left:4mm solid ${cor}">${qr}<div><div class="nm">${cn}</div><div class="fn">${nome || ev}</div><div class="cd">${pl.codigo}</div></div></div>`;
   }).join("");
   return formato === "tira" ? itens : `<div class="pgrid">${itens}</div>`;
@@ -2837,7 +2855,7 @@ function Pulseiras({ ctx }) {
   const [filtro, setFiltro] = useState("branco"); const [qtd, setQtd] = useState(20); const [busca, setBusca] = useState("");
   useEffect(() => ctx.store.listen("pulseiras", setTodas), [ctx.store]);
   if (!todas) return <div className="card empty">Carregando pulseiras...</div>;
-  const cont = { branco: 0, ativa: 0, encerrada: 0, bloqueada: 0 }; todas.forEach(p => cont[p.status] = (cont[p.status] || 0) + 1);
+  const cont = { branco: 0, ativa: 0, usada: 0, encerrada: 0, bloqueada: 0 }; todas.forEach(p => cont[p.status] = (cont[p.status] || 0) + 1);
   const lista = todas.filter(p => (!filtro || p.status === filtro) && (!busca || normal(p.codigo + " " + (p.nome || "")).includes(normal(busca)))).sort((a, b) => (b.emitidaEm || b.criadaEm || 0) - (a.emitidaEm || a.criadaEm || 0));
   async function gerar() {
     const q = Math.max(1, Math.min(1000, +n || 0)); setBusy(true);
@@ -2859,10 +2877,10 @@ function Pulseiras({ ctx }) {
         <div className="fld" style={{ margin: 0, minWidth: 220 }}><label>Formato</label><select value={formato} onChange={e => setFormato(e.target.value)}><option value="tira">Tira de pulseira (25 x 254 mm)</option><option value="cartao">Etiquetas / cartões (3 por linha)</option></select></div>
         <button className="btn pri" disabled={busy} onClick={gerar}><Icon n="print" s={15} />{busy ? "Gerando..." : "Gerar e imprimir"}</button>
       </div>
-      <div className="small muted" style={{ marginTop: 10 }}>Cada pulseira sai com um QR único e ainda sem dono. No balcão, ela é ligada à pessoa e passa a valer só naquele dia. Pulseira com cor de categoria só pode ser entregue para aquela categoria.</div>
+      <div className="small muted" style={{ marginTop: 10 }}>Cada pulseira sai com um QR único e ainda sem dono. No balcão, ela é ligada à pessoa e vale uma única entrada, só naquele dia. Pulseira com cor de categoria só pode ser entregue para aquela categoria.</div>
     </div>
     <div className="filters">
-      <div className="seg">{[["branco", "Em branco"], ["ativa", "Entregues"], ["encerrada", "Rasgadas"], ["bloqueada", "Bloqueadas"]].map(([k, l]) => <button key={k} className={filtro === k ? "on" : ""} onClick={() => { setFiltro(k); setQtd(20); }}>{l} ({cont[k] || 0})</button>)}</div>
+      <div className="seg">{[["branco", "Em branco"], ["ativa", "Entregues"], ["usada", "Já bipadas"], ["bloqueada", "Bloqueadas"]].map(([k, l]) => <button key={k} className={filtro === k ? "on" : ""} onClick={() => { setFiltro(k); setQtd(20); }}>{l} ({cont[k] || 0})</button>)}</div>
       <input placeholder="Código ou nome" value={busca} onChange={e => setBusca(e.target.value)} />
       <div className="grow" />
       {filtro === "branco" && lista.length > 0 && <button className="btn" onClick={() => ctx.imprimir(htmlPulseiras(ctx, lista, formato))}><Icon n="print" s={15} />Reimprimir em branco ({lista.length})</button>}
@@ -2872,7 +2890,8 @@ function Pulseiras({ ctx }) {
       {lista.slice(0, qtd).map(p => { const c = ctx.mapCat[p.categoriaId]; return <div key={p.codigo} className="lrow" style={{ cursor: "default" }}>
         <span className="dotc" style={{ background: c ? c.cor : "#bbb" }} /><b style={{ fontFamily: "monospace", letterSpacing: ".08em", width: 80 }}>{p.codigo}</b>
         <div className="grow small muted ell">{p.nome ? `${p.nome} · ${fmt(p.dia)} ${hhmm(p.emitidaEm)}` : c ? c.nome : "Neutra"}{p.motivoBloqueio ? ` · ${p.motivoBloqueio}` : ""}</div>
-        {p.status === "ativa" && <button className="btn sm danger" onClick={() => bloquear(p)}>Bloquear</button>}
+        {p.usadaEm && <span className="small muted">bipada {hhmm(p.usadaEm)} · {(ctx.mapL[p.usadaLocalId] || {}).nome || ""}</span>}
+        {(p.status === "ativa" || p.status === "usada") && <button className="btn sm danger" onClick={() => bloquear(p)}>Bloquear</button>}
       </div>; })}
     </div>
     <VerMais total={lista.length} mostrando={qtd} onMais={() => setQtd(qtd + 20)} />
