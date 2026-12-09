@@ -925,7 +925,7 @@ function Main({ session }) {
     return () => u.forEach(f => f && f());
   }, [store]);
   useEffect(() => {
-    const u = [store.listen("pulseiras", v => setPulseirasHoje(v.filter(p => p.dia === hoje).map(p => ({ ...p, codigo: p.codigo || p.id }))), ["dia", hoje]),
+    const u = [store.listen("pulseiras", v => setPulseirasHoje(v.filter(p => p.status === "ativa" || p.status === "usada").map(p => ({ ...p, codigo: p.codigo || p.id }))), ["status", "in", ["ativa", "usada"]]),
       store.listen("registros", v => setRegistros(v.filter(r => r.dia === hoje)), ["dia", hoje]),
       store.listen("chamados", v => setChamados(v.filter(c => c.dia === hoje)), ["dia", hoje])];
     return () => u.forEach(f => f && f());
@@ -2312,11 +2312,11 @@ function avaliarAcesso(ctx, pl, local, modo) {
   const cred = pl && pl.credCpf ? ctx.mapCred[pl.credCpf] : null;
   const cat = pl ? ctx.mapCat[pl.categoriaId] : null;
   const r = (resultado, motivo) => ({ resultado, motivo, pl, cred, cat });
-  if (!pl) return r("no", "Pulseira não cadastrada no sistema");
+  if (!pl) return r("no", "QR não cadastrado no sistema");
   if (pl.status === "branco") return r("no", "Pulseira em branco: a pessoa precisa passar no credenciamento");
-  if (pl.status === "bloqueada") return r("no", "Pulseira bloqueada" + (pl.motivoBloqueio ? `: ${pl.motivoBloqueio}` : ""));
+  if (pl.status === "bloqueada") return r("no", "QR bloqueado" + (pl.motivoBloqueio ? `: ${pl.motivoBloqueio}` : ""));
   if (pl.status === "encerrada") return r("no", `Pulseira já foi encerrada (rasgada) às ${hhmm(pl.encerradaEm)}`);
-  if (pl.dia !== hoje) return r("no", `Pulseira de outro dia (${fmt(pl.dia)}). Vale só no dia em que foi entregue.`);
+  if (pl.dia && pl.dia !== hoje) return r("no", `QR válido só em ${fmt(pl.dia)}.`);
   if (cred && cred.status === "recusado") return r("no", "Cadastro desta pessoa foi recusado");
   const k = local.id + "|" + pl.codigo; const entrou = ctx.situacao.ult[k];
   if (modo === "saida") return entrou ? r("ok", "Saída registrada") : r("warn", "Saída sem entrada registrada neste espaço");
@@ -2325,7 +2325,7 @@ function avaliarAcesso(ctx, pl, local, modo) {
     const onde = (ctx.mapL[pl.usadaLocalId] || {}).nome || "outro portão"; const quem = (ctx.mapM[pl.usadaPor] || {}).nome;
     return r("usado", `Este QR já foi bipado às ${hhmm(pl.usadaEm)} no ${onde}${quem ? ` (porteiro: ${quem})` : ""}.`);
   }
-  if (!cat) return r("no", "Pulseira sem categoria");
+  if (!cat) return r("no", "QR sem categoria");
   if (!(cat.espacos || []).includes(local.id)) return r("no", `${cat.nome} não tem acesso a ${local.nome}`);
   const lot = +local.lotacao || 0; const n = (ctx.situacao.dentro[local.id] || []).length;
   if (lot > 0 && n >= lot) return r("cheio", `${local.nome} está lotado (${n}/${lot}). Aguarde uma saída.`);
@@ -2407,8 +2407,8 @@ async function buscarPulseira(ctx, codigo) {
 
 /* ============================== MÓDULO ACESSO ============================== */
 const SUBABAS = [
-  ["jogo", "Painel do jogo", true], ["balcao", "Credenciamento", false], ["portaria", "Portaria", false], ["chamados", "Chamados", false],
-  ["credenciados", "Cadastros", true], ["pulseiras", "Pulseiras", true], ["config", "Categorias e espaços", true]
+  ["jogo", "Painel do jogo", true], ["portaria", "Portaria", false], ["chamados", "Chamados", false],
+  ["pulseiras", "QR codes", true], ["config", "Categorias e portões", true]
 ];
 function Acesso({ ctx }) {
   const abas = SUBABAS.filter(([, , g]) => !g || ctx.gestor);
@@ -2437,7 +2437,9 @@ const CredStatus = ({ s }) => { const x = STATUS_CRED[s] || STATUS_CRED.pendente
 function PainelJogo({ ctx, ir }) {
   const [qtd, setQtd] = useState(10); const [qtdR, setQtdR] = useState(8);
   const hoje = hojeISO();
-  const emitidas = ctx.pulseirasHoje.filter(p => p.status === "ativa" || p.status === "usada" || p.status === "encerrada");
+  const entradasHoje = ctx.registros.filter(r => r.dia === hoje && r.modo === "entrada" && r.resultado === "ok");
+  const emitidas = entradasHoje;
+  const disponiveis = ctx.pulseirasHoje.filter(p => p.status === "ativa").length;
   const presentes = {}; Object.values(ctx.situacao.ult).forEach(r => { presentes[r.codigo] = presentes[r.codigo] || []; presentes[r.codigo].push(r); });
   const listaPres = Object.entries(presentes).map(([codigo, regs]) => { const pl = ctx.mapPulHoje[codigo]; const cred = pl && ctx.mapCred[pl.credCpf]; return { codigo, regs, pl, cred, cat: pl && ctx.mapCat[pl.categoriaId] }; })
     .sort((a, b) => ((a.cat && a.cat.nome) || "").localeCompare((b.cat && b.cat.nome) || "") || ((a.cred && a.cred.nome) || "").localeCompare((b.cred && b.cred.nome) || ""));
@@ -2447,10 +2449,10 @@ function PainelJogo({ ctx, ir }) {
   const esp = espacosAcesso(ctx);
   return <>
     <div className="kpis">
-      <div className="kpi" style={{ "--c": "#2563eb" }} onClick={() => ir("balcao")}><span>Credenciados hoje</span><b>{emitidas.length}</b></div>
+      <div className="kpi" style={{ "--c": "#2563eb" }}><span>Entradas hoje</span><b>{entradasHoje.length}</b></div>
       <div className="kpi" style={{ "--c": "#16a34a" }}><span>Presentes agora</span><b>{listaPres.length}</b></div>
       <div className="kpi" style={{ "--c": abertos.length ? "#dc2626" : "#94a3b8" }} onClick={() => ir("chamados")}><span>Chamados abertos</span><b>{abertos.length}</b></div>
-      <div className="kpi" style={{ "--c": "#d97706" }} onClick={() => ir("credenciados")}><span>Cadastros pendentes</span><b>{pend.length}</b></div>
+      <div className="kpi" style={{ "--c": "#d97706" }} onClick={() => ir("pulseiras")}><span>QR disponíveis</span><b>{disponiveis}</b></div>
       <div className="kpi" style={{ "--c": "#111" }}><span>Negados / já bipados</span><b>{negados.length}</b></div>
     </div>
     {abertos.length > 0 && <div className="card alertcard" style={{ marginBottom: 18 }} onClick={() => ir("chamados")}>
@@ -2467,7 +2469,7 @@ function PainelJogo({ ctx, ir }) {
           </div>); })}
       </div>
       <div className="card">
-        <div className="ch"><h3>Por categoria hoje</h3></div>
+        <div className="ch"><h3>Entradas por categoria hoje</h3></div>
         {ctx.categorias.length === 0 && <div className="empty small">Nenhuma categoria criada.</div>}
         {ctx.categorias.map(c => { const e = emitidas.filter(p => p.categoriaId === c.id).length; const pr = listaPres.filter(x => x.cat && x.cat.id === c.id).length; return (
           <div key={c.id} className="lotrow"><div className="row"><span className="dotc" style={{ background: c.cor }} /><b className="grow">{c.nome}</b><span className="small muted">{pr} dentro</span><span className="num">{e}{c.cota ? `/${c.cota}` : ""}</span></div>
@@ -2481,7 +2483,7 @@ function PainelJogo({ ctx, ir }) {
           {listaPres.length === 0 && <div className="empty small">Ninguém dentro no momento.</div>}
           {listaPres.slice(0, qtd).map(x => <div key={x.codigo} className="lrow" style={{ cursor: "default" }}>
             <span className="dotc" style={{ background: x.cat ? x.cat.cor : "#999" }} />
-            <div className="grow" style={{ minWidth: 0 }}><div className="ell" style={{ fontWeight: 600 }}>{x.cred ? x.cred.nome : x.codigo}</div><div className="small muted ell">{[x.cat && x.cat.nome, x.cred && x.cred.entidade].filter(Boolean).join(" · ")}</div></div>
+            <div className="grow" style={{ minWidth: 0 }}><div className="ell" style={{ fontWeight: 600 }}>{x.cred ? x.cred.nome : (x.cat ? x.cat.nome : "QR")}</div><div className="small muted ell">{x.cred ? [x.cat && x.cat.nome, x.cred.entidade].filter(Boolean).join(" · ") : "QR " + x.codigo}</div></div>
             <span className="small muted" style={{ textAlign: "right" }}>{x.regs.map(r => (ctx.mapL[r.localId] || {}).nome).filter(Boolean).join(", ")}</span>
           </div>)}
         </div>
@@ -2654,7 +2656,7 @@ function Portaria({ ctx }) {
     const { ctx, local, modo } = estado.current; if (!local) return;
     const q = lerQR(txt); const agora = Date.now();
     let r;
-    if (!q || q.tipo !== "pulseira") r = { resultado: "no", motivo: q && q.tipo === "cadastro" ? "Este é o QR do pré-cadastro. A pessoa precisa passar no credenciamento para pegar a pulseira." : "QR code não é de uma pulseira deste sistema" };
+    if (!q || q.tipo !== "pulseira") r = { resultado: "no", motivo: "QR code não é deste sistema" };
     else { const pl = await buscarPulseira(ctx, q.codigo); r = avaliarAcesso(ctx, pl, local, modo); }
     const codigo = q && q.codigo || "";
     const reg = { em: agora, dia: hojeISO(), codigo, cpf: r.cred ? r.cred.cpf : (r.pl && r.pl.credCpf) || "", nome: r.cred ? r.cred.nome : (r.pl && r.pl.nome) || "", categoriaId: r.pl ? r.pl.categoriaId || "" : "",
@@ -2700,7 +2702,7 @@ function Portaria({ ctx }) {
       </div>
       <Camera onTexto={aoLer} overlay={flash && <div className={"flash " + flash.resultado} onClick={() => setFlash(null)}>
         <div className="fbig">{titulos[flash.resultado]}</div>
-        <div className="fnome">{flash.cred ? flash.cred.nome : flash.reg.nome || (flash.reg.codigo ? "Pulseira " + flash.reg.codigo : "Não reconhecida")}</div>
+        <div className="fnome">{flash.cred ? flash.cred.nome : flash.reg.nome || (flash.reg.codigo ? "QR " + flash.reg.codigo : "Não reconhecido")}</div>
         {info(flash) && <div className="ffun">{info(flash)}</div>}
         <div className="fmot">{flash.motivo}</div>
         {flash.resultado !== "ok" && <div className="row wrap" style={{ gap: 8, justifyContent: "center" }}>
@@ -2708,7 +2710,7 @@ function Portaria({ ctx }) {
           <button className="btn" onClick={e => { e.stopPropagation(); chamar("averiguacao", { codigo: flash.reg.codigo, nome: flash.reg.nome, motivo: flash.motivo, registroId: flash.reg.id, modo: flash.reg.modo }); setFlash(null); }}><Icon n="alert" s={15} />Chamar supervisor</button>
         </div>}
       </div>} />
-      <CampoCodigo onCodigo={aoLer} placeholder="Ou digite o código da pulseira" />
+      <CampoCodigo onCodigo={aoLer} placeholder="Ou digite o código do QR" />
       <div className="card" style={{ padding: 14 }}>
         <div className="row wrap"><span className="small muted grow">Leitor USB ou Bluetooth também funciona com esta tela aberta.</span>
           <button className="btn" onClick={() => chamar("ajuda", {})}><Icon n="alert" s={15} />Pedir ajuda neste portão</button></div>
@@ -2718,7 +2720,7 @@ function Portaria({ ctx }) {
     <div className="stack">
       {res ? <div className={"res " + res.resultado}><div className="grow">
         <div className="big">{titulos[res.resultado]}</div>
-        <div className="nome">{res.cred ? res.cred.nome : res.reg.nome || res.reg.codigo || "Não reconhecida"}</div>
+        <div className="nome">{res.cred ? res.cred.nome : res.reg.nome || (res.reg.codigo ? "QR " + res.reg.codigo : "Não reconhecido")}</div>
         {info(res) && <div className="small" style={{ fontWeight: 600 }}>{info(res)}</div>}
         {res.cred && <div className="small muted">{cpfOculto(res.cred.cpf)}</div>}
         <div style={{ marginTop: 6 }}>{res.motivo}</div>
@@ -2731,7 +2733,7 @@ function Portaria({ ctx }) {
         <div className="ch"><h3>Últimas leituras aqui</h3></div>
         <div className="list">{recentes.length === 0 && <div className="empty small">Nenhuma leitura hoje.</div>}
           {recentes.map(r => <div key={r.id} className="lrow" style={{ cursor: "default" }}><span className={"pt " + r.resultado} /><span className="small" style={{ width: 42 }}>{hhmm(r.em)}</span>
-            <div className="grow" style={{ minWidth: 0 }}><div className="ell" style={{ fontWeight: 600 }}>{r.nome || r.codigo || "Desconhecido"}</div><div className="small muted ell">{r.modo === "entrada" ? "Entrada" : r.modo === "saida" ? "Saída" : "Saída final"} · {r.motivo}</div></div></div>)}</div>
+            <div className="grow" style={{ minWidth: 0 }}><div className="ell" style={{ fontWeight: 600 }}>{r.nome || ((ctx.mapCat[r.categoriaId] || {}).nome ? `${ctx.mapCat[r.categoriaId].nome} · ${r.codigo}` : r.codigo) || "Desconhecido"}</div><div className="small muted ell">{r.modo === "entrada" ? "Entrada" : r.modo === "saida" ? "Saída" : "Saída final"} · {r.motivo}</div></div></div>)}</div>
       </div>
     </div>
   </div>;
@@ -2762,7 +2764,7 @@ function Chamados({ ctx }) {
             <div className="grow">
               <div style={{ fontWeight: 800, fontSize: 16 }}>{l ? l.nome : "Portaria"} · {c.tipo === "averiguacao" ? "Averiguação" : "Pedido de ajuda"}</div>
               <div className="small muted">{hhmm(c.em)} · chamado por {c.porNome || quem(c.por) || "portaria"}{c.status === "indo" ? ` · ${quem(c.atendidoPor) || "supervisor"} a caminho` : ""}{c.decisao ? ` · ${c.decisao === "liberado" ? "entrada liberada" : "mantido negado"}` : ""}</div>
-              {c.nome && <div style={{ marginTop: 6 }}><b>{c.nome}</b>{c.codigo ? ` · pulseira ${c.codigo}` : ""}</div>}
+              {(c.nome || c.codigo) && <div style={{ marginTop: 6 }}><b>{c.nome || "QR " + c.codigo}</b>{c.nome && c.codigo ? ` · QR ${c.codigo}` : ""}</div>}
               {c.motivo && <div className="small" style={{ marginTop: 2 }}>{c.motivo}</div>}
             </div>
           </div>
@@ -2845,53 +2847,56 @@ function htmlPulseiras(ctx, pls, formato) {
     const cat = ctx.mapCat[pl.categoriaId]; const cor = cat ? cat.cor : "#111"; const qr = svgQR(PREFIXO_QR + pl.codigo, 100);
     const nome = pl.nome ? esc(pl.nome) : ""; const cn = cat ? esc(cat.nome) : "Credencial";
     return formato === "tira"
-      ? `<div class="pband"><div class="fecho"></div><div class="cor" style="background:${cor}"></div>${qr}<div class="tx"><div class="ev">${ev}</div><div class="nm">${cn}</div><div class="fn">${nome || "Uso único: vale uma entrada"}</div><div class="cd">${pl.codigo}${pl.dia ? " · " + fmt(pl.dia) : ""}</div></div>${qr}<div class="cor" style="background:${cor}"></div><div class="fecho" style="border-right:0;border-left:0.3mm dashed #bbb"></div></div>`
-      : `<div class="pcard" style="border-left:4mm solid ${cor}">${qr}<div><div class="nm">${cn}</div><div class="fn">${nome || ev}</div><div class="cd">${pl.codigo}</div></div></div>`;
+      ? `<div class="pband"><div class="fecho"></div><div class="cor" style="background:${cor}"></div>${qr}<div class="tx"><div class="ev">${ev}</div><div class="nm">${cn}</div><div class="fn">${nome || "Uso único: vale uma entrada"}</div><div class="cd">${pl.codigo}${pl.dia ? " · só em " + fmt(pl.dia) : ""}</div></div>${qr}<div class="cor" style="background:${cor}"></div><div class="fecho" style="border-right:0;border-left:0.3mm dashed #bbb"></div></div>`
+      : `<div class="pcard" style="border-left:4mm solid ${cor}">${qr}<div><div class="nm">${cn}</div><div class="fn">${nome || "Uso único"}</div><div class="cd">${pl.codigo}${pl.dia ? " · " + fmt(pl.dia) : ""}</div></div></div>`;
   }).join("");
   return formato === "tira" ? itens : `<div class="pgrid">${itens}</div>`;
 }
 function Pulseiras({ ctx }) {
-  const [todas, setTodas] = useState(null); const [n, setN] = useState(50); const [cat, setCat] = useState(""); const [formato, setFormato] = useState("tira"); const [busy, setBusy] = useState(false);
-  const [filtro, setFiltro] = useState("branco"); const [qtd, setQtd] = useState(20); const [busca, setBusca] = useState("");
+  const [todas, setTodas] = useState(null); const [n, setN] = useState(50); const [cat, setCat] = useState(""); const [formato, setFormato] = useState("tira"); const [busy, setBusy] = useState(false); const [dia, setDia] = useState("");
+  const [filtro, setFiltro] = useState("ativa"); const [qtd, setQtd] = useState(20); const [busca, setBusca] = useState("");
   useEffect(() => ctx.store.listen("pulseiras", setTodas), [ctx.store]);
   if (!todas) return <div className="card empty">Carregando pulseiras...</div>;
   const cont = { branco: 0, ativa: 0, usada: 0, encerrada: 0, bloqueada: 0 }; todas.forEach(p => cont[p.status] = (cont[p.status] || 0) + 1);
   const lista = todas.filter(p => (!filtro || p.status === filtro) && (!busca || normal(p.codigo + " " + (p.nome || "")).includes(normal(busca)))).sort((a, b) => (b.emitidaEm || b.criadaEm || 0) - (a.emitidaEm || a.criadaEm || 0));
   async function gerar() {
-    const q = Math.max(1, Math.min(1000, +n || 0)); setBusy(true);
+    const q = Math.max(1, Math.min(1000, +n || 0));
+    if (!cat) return ctx.notificar("Escolha a categoria: é ela que define por quais portões o QR entra.");
+    setBusy(true);
     try {
       const ex = new Set(todas.map(p => p.codigo)); const lote = "lt_" + uid(); const agora = Date.now(); const novas = [];
-      for (let i = 0; i < q; i++) { const c = novoCodigo(ex); ex.add(c); novas.push({ id: c, codigo: c, status: "branco", categoriaId: cat, loteId: lote, criadaEm: agora + i }); }
+      for (let i = 0; i < q; i++) { const c = novoCodigo(ex); ex.add(c); novas.push({ id: c, codigo: c, status: "ativa", categoriaId: cat, dia, loteId: lote, criadaEm: agora + i }); }
       await ctx.store.saveMany("pulseiras", novas);
-      ctx.notificar(`${q} pulseiras em branco geradas`); ctx.imprimir(htmlPulseiras(ctx, novas, formato));
+      ctx.notificar(`${q} QR codes gerados`); ctx.imprimir(htmlPulseiras(ctx, novas, formato));
     } catch (e) { ctx.notificar(traduzErro(e)); }
     setBusy(false);
   }
-  const bloquear = p => ctx.store.save("pulseiras", p.codigo, { status: "bloqueada", motivoBloqueio: "bloqueada pelo gestor", bloqueadaEm: Date.now() }).then(() => ctx.notificar("Pulseira bloqueada"));
+  const bloquear = p => ctx.store.save("pulseiras", p.codigo, { status: "bloqueada", motivoBloqueio: "bloqueada pelo gestor", bloqueadaEm: Date.now() }).then(() => ctx.notificar("QR bloqueado"));
   return <>
     <div className="card" style={{ marginBottom: 18 }}>
-      <div className="ch"><h3>Gerar pulseiras em branco para imprimir</h3></div>
+      <div className="ch"><h3>Gerar QR codes para imprimir</h3></div>
       <div className="row wrap" style={{ gap: 12, alignItems: "flex-end" }}>
         <div className="fld" style={{ margin: 0, width: 120 }}><label>Quantidade</label><input type="number" min="1" max="1000" value={n} onChange={e => setN(e.target.value)} /></div>
-        <div className="fld" style={{ margin: 0, minWidth: 200 }}><label>Cor / categoria</label><select value={cat} onChange={e => setCat(e.target.value)}><option value="">Neutra (qualquer categoria)</option>{ctx.categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></div>
+        <div className="fld" style={{ margin: 0, minWidth: 200 }}><label>Cor / categoria</label><select value={cat} onChange={e => setCat(e.target.value)}><option value="">Escolha</option>{ctx.categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></div>
+        <div className="fld" style={{ margin: 0, minWidth: 170 }}><label>Vale só no dia (opcional)</label><input type="date" value={dia} onChange={e => setDia(e.target.value)} /></div>
         <div className="fld" style={{ margin: 0, minWidth: 220 }}><label>Formato</label><select value={formato} onChange={e => setFormato(e.target.value)}><option value="tira">Tira de pulseira (25 x 254 mm)</option><option value="cartao">Etiquetas / cartões (3 por linha)</option></select></div>
         <button className="btn pri" disabled={busy} onClick={gerar}><Icon n="print" s={15} />{busy ? "Gerando..." : "Gerar e imprimir"}</button>
       </div>
-      <div className="small muted" style={{ marginTop: 10 }}>Cada pulseira sai com um QR único e ainda sem dono. No balcão, ela é ligada à pessoa e vale uma única entrada, só naquele dia. Pulseira com cor de categoria só pode ser entregue para aquela categoria.</div>
+      <div className="small muted" style={{ marginTop: 10 }}>Cada QR é único e vale <b>uma única entrada</b>, pelos portões da categoria escolhida. Depois de bipado, qualquer nova leitura mostra JÁ BIPADO. Se escolher um dia, o QR só vale nesse dia.</div>
     </div>
     <div className="filters">
-      <div className="seg">{[["branco", "Em branco"], ["ativa", "Entregues"], ["usada", "Já bipadas"], ["bloqueada", "Bloqueadas"]].map(([k, l]) => <button key={k} className={filtro === k ? "on" : ""} onClick={() => { setFiltro(k); setQtd(20); }}>{l} ({cont[k] || 0})</button>)}</div>
+      <div className="seg">{[["ativa", "Disponíveis"], ["usada", "Já bipados"], ["bloqueada", "Bloqueados"]].map(([k, l]) => <button key={k} className={filtro === k ? "on" : ""} onClick={() => { setFiltro(k); setQtd(20); }}>{l} ({cont[k] || 0})</button>)}</div>
       <input placeholder="Código ou nome" value={busca} onChange={e => setBusca(e.target.value)} />
       <div className="grow" />
-      {filtro === "branco" && lista.length > 0 && <button className="btn" onClick={() => ctx.imprimir(htmlPulseiras(ctx, lista, formato))}><Icon n="print" s={15} />Reimprimir em branco ({lista.length})</button>}
+      {filtro === "ativa" && lista.length > 0 && <button className="btn" onClick={() => ctx.imprimir(htmlPulseiras(ctx, lista, formato))}><Icon n="print" s={15} />Reimprimir disponíveis ({lista.length})</button>}
     </div>
     <div className="list">
       {lista.length === 0 && <div className="empty small">Nenhuma pulseira aqui.</div>}
       {lista.slice(0, qtd).map(p => { const c = ctx.mapCat[p.categoriaId]; return <div key={p.codigo} className="lrow" style={{ cursor: "default" }}>
         <span className="dotc" style={{ background: c ? c.cor : "#bbb" }} /><b style={{ fontFamily: "monospace", letterSpacing: ".08em", width: 80 }}>{p.codigo}</b>
-        <div className="grow small muted ell">{p.nome ? `${p.nome} · ${fmt(p.dia)} ${hhmm(p.emitidaEm)}` : c ? c.nome : "Neutra"}{p.motivoBloqueio ? ` · ${p.motivoBloqueio}` : ""}</div>
+        <div className="grow small muted ell">{c ? c.nome : "Sem categoria"}{p.dia ? ` · só em ${fmt(p.dia)}` : ""}{p.motivoBloqueio ? ` · ${p.motivoBloqueio}` : ""}</div>
         {p.usadaEm && <span className="small muted">bipada {hhmm(p.usadaEm)} · {(ctx.mapL[p.usadaLocalId] || {}).nome || ""}</span>}
-        {(p.status === "ativa" || p.status === "usada") && <button className="btn sm danger" onClick={() => bloquear(p)}>Bloquear</button>}
+        {p.status === "ativa" && <button className="btn sm danger" onClick={() => bloquear(p)}>Bloquear</button>}
       </div>; })}
     </div>
     <VerMais total={lista.length} mostrando={qtd} onMais={() => setQtd(qtd + 20)} />
@@ -2913,7 +2918,7 @@ function ConfigAcesso({ ctx }) {
   const salvarLocal = (l, d) => ctx.store.save("locais", l.id, d).catch(e => ctx.notificar(traduzErro(e)));
   return <div className="g2">
     <div className="card">
-      <div className="ch"><h3>Espaços com portaria</h3></div>
+      <div className="ch"><h3>Portões com leitura de QR</h3></div>
       <div className="small muted" style={{ marginBottom: 10 }}>São os pins do mapa que têm controle de entrada. Lotação 0 = sem limite.</div>
       <div className="list">
         {esp.length === 0 && <div className="empty small">Nenhum ainda. Ative abaixo ou crie pins no mapa.</div>}
@@ -2929,7 +2934,7 @@ function ConfigAcesso({ ctx }) {
           <div className="ldot" style={{ "--c": corLocal(l) }}><Glifo tipo={l.tipo} s={15} /></div><div className="grow">{l.nome}</div>
           <button className="btn sm" onClick={() => salvarLocal(l, { acesso: true, lotacao: l.lotacao || 0 })}>Ativar portaria</button></div>)}</div>
         <VerMais total={outros.length} mostrando={qtdO} onMais={() => setQtdO(qtdO + 6)} /></>}
-      <button className="btn sm" style={{ marginTop: 12 }} onClick={() => ctx.ir("mapa")}><Icon n="pin" s={14} />Criar novo espaço no mapa</button>
+      <button className="btn sm" style={{ marginTop: 12 }} onClick={() => ctx.ir("mapa")}><Icon n="pin" s={14} />Criar novo portão no mapa</button>
     </div>
     <div className="card">
       <div className="ch"><h3>Categorias de credencial</h3><div className="grow" /><button className="btn sm pri" onClick={() => setEdit({})}><Icon n="plus" s={14} />Nova</button></div>
@@ -2937,7 +2942,7 @@ function ConfigAcesso({ ctx }) {
       <div className="list">{ctx.categorias.map(c => <div key={c.id} className="lrow" onClick={() => setEdit(c)}>
         <span className="dotc" style={{ background: c.cor, width: 14, height: 14 }} />
         <div className="grow" style={{ minWidth: 0 }}><b>{c.nome}</b><div className="small muted ell">{(c.espacos || []).map(id => (ctx.mapL[id] || {}).nome).filter(Boolean).join(", ") || "sem acesso a nenhum espaço"}</div></div>
-        <span className="small muted" style={{ textAlign: "right" }}>{c.cota ? `cota ${c.cota}/dia` : "sem cota"}{c.publica ? " · no link" : ""}{c.aprovacaoAuto ? " · aprovação no balcão" : ""}</span>
+        <span className="small muted" style={{ textAlign: "right" }}>{(c.espacos || []).length} portão(ões)</span>
       </div>)}</div>
     </div>
     {edit && <CategoriaModal ctx={ctx} inicial={edit} onClose={() => setEdit(null)} />}
@@ -2954,25 +2959,23 @@ function CategoriaModal({ ctx, inicial, onClose }) {
     try {
       await ctx.store.save("categorias", nid, { ...d, nome: c.nome.trim(), cota: Math.max(0, +c.cota || 0), atualizadoEm: Date.now() });
       const novas = [...ctx.categorias.filter(x => x.id !== nid), { ...d, id: nid }];
-      await sincronizarPublico({ ...ctx, categorias: novas }); ctx.notificar("Categoria salva"); onClose();
+      ctx.notificar("Categoria salva"); onClose();
     } catch (e) { setErro(traduzErro(e)); }
   }
   async function excluir() {
-    if (ctx.credenciados.some(x => x.categoriaId === c.id)) return setErro("Há cadastros nesta categoria. Mude a categoria deles antes de excluir.");
+
     if (!confirm(`Excluir a categoria ${c.nome}?`)) return;
-    try { await ctx.store.remove("categorias", c.id); await sincronizarPublico({ ...ctx, categorias: ctx.categorias.filter(x => x.id !== c.id) }); onClose(); } catch (e) { setErro(traduzErro(e)); }
+    try { await ctx.store.remove("categorias", c.id); onClose(); } catch (e) { setErro(traduzErro(e)); }
   }
   return <Modal sm titulo={c.id ? "Editar categoria" : "Nova categoria"} onClose={onClose}
     rodape={<>{c.id && <button className="btn danger" onClick={excluir}><Icon n="trash" s={14} />Excluir</button>}<div className="grow" /><button className="btn" onClick={onClose}>Cancelar</button><button className="btn pri" onClick={salvar}>Salvar</button></>}>
     {erro && <div className="err">{erro}</div>}
     <div className="fld"><label>Nome</label><input autoFocus value={c.nome} onChange={e => set("nome", e.target.value)} placeholder="Ex.: Olheiro" /></div>
     <div className="fld"><label>Cor da pulseira</label><div className="cores">{CORES_CAT.map(x => <button key={x} type="button" className={c.cor === x ? "on" : ""} style={{ background: x }} onClick={() => set("cor", x)} />)}</div></div>
-    <div className="fld"><label>Espaços que pode entrar</label>
+    <div className="fld"><label>Portões por onde pode entrar</label>
       {esp.length === 0 ? <div className="small muted">Ative a portaria de algum espaço primeiro.</div> :
         <div className="checks">{esp.map(l => <label key={l.id} className={(c.espacos || []).includes(l.id) ? "on" : ""}><input type="checkbox" checked={(c.espacos || []).includes(l.id)} onChange={() => tog(l.id)} />{l.nome}</label>)}</div>}</div>
-    <div className="fld"><label>Cota de credenciais por dia (0 = sem limite)</label><input type="number" min="0" value={c.cota} onChange={e => set("cota", e.target.value)} /></div>
-    <label className="row small" style={{ gap: 8, marginBottom: 10, cursor: "pointer" }}><input type="checkbox" checked={!!c.publica} onChange={e => set("publica", e.target.checked)} />Aparece no link de pré-cadastro</label>
-    <label className="row small" style={{ gap: 8, cursor: "pointer" }}><input type="checkbox" checked={!!c.aprovacaoAuto} onChange={e => set("aprovacaoAuto", e.target.checked)} />A equipe do balcão pode aprovar o cadastro na hora (sem gestor)</label>
+
   </Modal>;
 }
 
