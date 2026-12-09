@@ -759,15 +759,40 @@ function App() {
   if (st.fase === "erro") return <div className="auth"><div className="box"><h1>Sem conexão</h1><p className="muted">Não foi possível carregar o Firebase. Verifique a internet e recarregue a página.</p></div></div>;
   if (st.fase === "login") return <AuthScreen />;
   if (st.fase === "verificar") return <VerificarScreen user={st.user} onOk={() => st.user.reload().then(() => resolver(fbAuth.currentUser))} />;
-  if (st.fase === "semacesso") return (
-    <div className="auth"><div className="box">
-      <h1>Sem acesso</h1>
-      {st.erro && <div className="err">{st.erro}</div>}
-      <p className="muted">Sua conta ({st.user.email}) ainda não está ligada a nenhuma empresa. Peça ao administrador ou gestor para cadastrar seu perfil no Elenco com este mesmo e-mail e depois entre novamente.</p>
-      <div className="row"><button className="btn pri" onClick={() => resolver(fbAuth.currentUser)}>Tentar de novo</button><button className="btn" onClick={() => fbAuth.signOut()}>Sair</button></div>
-    </div></div>
-  );
+  if (st.fase === "semacesso") return <SemAcesso user={st.user} erroIni={st.erro} onPronto={() => resolver(fbAuth.currentUser)} />;
   return <Main session={st.session} />;
+}
+
+function SemAcesso({ user, erroIni, onPronto }) {
+  const [nome, setNome] = useState(user.displayName || ""); const [empresa, setEmpresa] = useState("EC Meia Noite SAF");
+  const [erro, setErro] = useState(erroIni || ""); const [busy, setBusy] = useState(false); const [criar, setCriar] = useState(false);
+  async function criarEmpresa(e) {
+    e.preventDefault(); setErro("");
+    if (!nome.trim() || !empresa.trim()) return setErro("Preencha seu nome e o nome da empresa.");
+    setBusy(true);
+    try {
+      const orgId = uid(); const membroId = "m_" + user.uid;
+      if (!user.displayName) await user.updateProfile({ displayName: nome.trim() });
+      await fbDb.collection("mg_orgs").doc(orgId).set({ nome: empresa.trim(), ownerUid: user.uid, criadoEm: Date.now() });
+      await fbDb.collection("mg_users").doc(user.uid).set({ orgId, role: "admin", membroId, email: user.email });
+      await fbDb.collection("mg_orgs").doc(orgId).collection("membros").doc(membroId).set({ nome: nome.trim(), email: user.email, role: "admin", uid: user.uid, cargo: "Administrador", setor: "", telefone: "" });
+      await onPronto();
+    } catch (er) { console.error(er); setErro(traduzErro(er)); }
+    setBusy(false);
+  }
+  return <div className="auth"><div className="box">
+    <h1>{criar ? "Criar empresa" : "Conta sem empresa"}</h1>
+    {erro && <div className="err">{erro}</div>}
+    {!criar ? <>
+      <p className="muted">Sua conta (<b>{user.email}</b>) já está confirmada, mas ainda não está ligada a nenhuma empresa.</p>
+      <p className="muted small">Se você é o responsável, crie a empresa agora e você vira o administrador. Se você é da equipe, peça ao administrador para te convidar com este mesmo e-mail.</p>
+      <div className="row wrap" style={{ gap: 8 }}><button className="btn pri" onClick={() => setCriar(true)}>Criar empresa e ser administrador</button><button className="btn" onClick={onPronto}>Já fui convidado</button><button className="btn" onClick={() => fbAuth.signOut()}>Sair</button></div>
+    </> : <form onSubmit={criarEmpresa}>
+      <div className="fld"><label>Seu nome</label><input value={nome} onChange={e => setNome(e.target.value)} autoFocus /></div>
+      <div className="fld"><label>Nome da empresa / evento</label><input value={empresa} onChange={e => setEmpresa(e.target.value)} /></div>
+      <div className="row" style={{ gap: 8 }}><button className="btn pri" disabled={busy}>{busy ? "Criando..." : "Criar e entrar"}</button><button type="button" className="btn" onClick={() => setCriar(false)}>Voltar</button></div>
+    </form>}
+  </div></div>;
 }
 
 function AuthScreen() {
@@ -783,7 +808,9 @@ function AuthScreen() {
         await fbAuth.signInWithEmailAndPassword(f.email.trim(), f.senha);
       } else if (aba === "empresa") {
         if (!f.nome.trim() || !f.empresa.trim()) throw new Error("Preencha seu nome e o nome da empresa.");
-        const cred = await fbAuth.createUserWithEmailAndPassword(f.email.trim(), f.senha);
+        let cred;
+        try { cred = await fbAuth.createUserWithEmailAndPassword(f.email.trim(), f.senha); }
+        catch (er) { if (er && er.code === "auth/email-already-in-use") throw new Error("Este e-mail já tem conta. Use a aba Entrar com a sua senha (ou Esqueci minha senha). Depois de entrar, o app oferece Criar empresa."); throw er; }
         const u = cred.user; const orgId = uid(); const membroId = "m_" + u.uid;
         await u.updateProfile({ displayName: f.nome.trim() });
         await fbDb.collection("mg_orgs").doc(orgId).set({ nome: f.empresa.trim(), ownerUid: u.uid, criadoEm: Date.now() });
