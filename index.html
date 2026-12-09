@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MeuGestor | Gestão de Atividades</title>
+<title>Copinha 2027 | EC Meia Noite SAF</title>
 <meta name="theme-color" content="#0b2e1d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
 :root{
   --bg:#f1f4f8; --card:#fff; --text:#1e293b; --muted:#64748b; --line:#e5e9f0;
@@ -311,10 +313,103 @@ input,select,textarea{font-family:inherit;font-size:14px}
 .cal .dots{display:none;gap:2px;flex-wrap:wrap;justify-content:center}
 
 .cal .dots i{width:6px;height:6px;border-radius:50%}
+
+/* ===== controle de acesso ===== */
+.ctabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.ctabs button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 16px;font-weight:700;font-size:13px;color:var(--text);display:inline-flex;align-items:center;gap:7px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.ctabs button.on{background:var(--side);border-color:var(--side);color:#fff}
+.ctabs button.alerta:not(.on){border-color:#dc2626;color:#dc2626}
+.ctabs button b{background:#dc2626;color:#fff;border-radius:10px;font-size:11px;padding:1px 7px}
+.ctabs button.on b{background:#fff;color:#dc2626}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:7px;color:var(--text)}
+.seg button.on{background:var(--side);color:#fff;border-color:var(--side)}
+.cam{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center}
+.cam.compacta{aspect-ratio:16/9}
+.cam video{width:100%;height:100%;object-fit:cover}
+.cam .mira{position:absolute;width:58%;aspect-ratio:1;max-height:80%;border:3px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
+.cam .msg{position:absolute;color:#fff;text-align:center;padding:20px;font-weight:600}
+.cam .lado{position:absolute;bottom:10px;right:10px;display:flex;gap:8px;z-index:2}
+.cam .lado .btn{background:rgba(255,255,255,.92);border:0}
+.flash{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;text-align:center;padding:16px;cursor:pointer;margin:0!important;border-radius:0!important}
+.flash.ok{background:#15803d!important;color:#fff!important}.flash.no{background:#b91c1c}.flash.warn,.flash.cheio{background:#a16207}
+.flash .btn{color:#111;background:#fff;border-color:#fff}
+.flash .fbig{font-family:Oswald,Inter,sans-serif;font-size:42px;font-weight:700;letter-spacing:.04em}
+.flash .fnome{font-size:21px;font-weight:800}
+.flash .ffun{font-size:13px;font-weight:700;background:rgba(255,255,255,.2);border-radius:20px;padding:3px 12px}
+.flash .fmot{font-size:14px;font-weight:600;max-width:420px}
+.res{border-radius:16px;padding:16px 18px!important;display:flex;gap:14px;align-items:center;border:2px solid transparent;margin:0!important;font-size:14px}
+.res.ok{background:#ecfdf5;border-color:#16a34a;color:var(--text)}.res.no{background:#fef2f2;border-color:#dc2626}.res.warn,.res.cheio{background:#fffbeb;border-color:#d97706}
+.res .big{font-family:Oswald,Inter,sans-serif;font-size:30px;font-weight:700;letter-spacing:.03em}
+.res.ok .big{color:#15803d}.res.no .big{color:#b91c1c}.res.warn .big,.res.cheio .big{color:#a16207}
+.res .nome{font-size:19px;font-weight:800;margin-top:2px}
+.pt{width:10px;height:10px;border-radius:50%;flex:none;padding:0!important;margin:0!important;background:#16a34a}
+.pt.no{background:#dc2626}.pt.warn,.pt.cheio{background:#d97706}
+.inp,.cod{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;outline:none;font-size:15px}
+.cod{flex:1;min-width:0;letter-spacing:.08em;font-weight:700}
+.inp:focus,.cod:focus{border-color:var(--pri)}
+.lotrow{padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.lotrow:last-child{border-bottom:0}
+.lotrow .num{font-family:Oswald,Inter,sans-serif;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:#eef2f7;border-radius:6px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:6px}
+.dotc{width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
+.alertcard{display:flex;align-items:center;gap:12px;background:#fef2f2;border-color:#fecaca;color:#b91c1c;cursor:pointer}
+.avisos{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.aviso{border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.aviso.no{background:#fef2f2;color:#b91c1c}.aviso.warn{background:#fffbeb;color:#92400e}
+.passo2{margin-top:14px;border:2px dashed var(--pri);border-radius:14px;padding:16px;background:#f0fdf4}
+.big2{font-family:Oswald,Inter,sans-serif;font-size:20px;font-weight:700;text-transform:uppercase;margin-bottom:4px}
+.lotbig{font-family:Oswald,Inter,sans-serif;font-size:18px;font-weight:700;background:#ecfdf5;color:#15803d;border-radius:10px;padding:4px 12px}
+.lotbig.cheio{background:#fef2f2;color:#b91c1c}
+.linkbox2{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:13px;word-break:break-all;font-weight:600}
+.qrimg svg{display:block;border-radius:8px}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-weight:600;font-size:13px;cursor:pointer}
+.checks label.on{border-color:var(--side);background:#f0fdf4}
+.cores{display:flex;gap:8px;flex-wrap:wrap}
+.cores button{width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.cores button.on{box-shadow:0 0 0 3px var(--side)}
+.chamado{border-left:5px solid #dc2626}
+.chamado.indo{border-left-color:#d97706}
+.chamado.resolvido{border-left-color:#16a34a;opacity:.85}
+.chamado > .row > svg{color:#dc2626;flex:none}
+.side .nb{position:relative}
+.side .nb .bdg{position:absolute;top:4px;right:6px;background:#dc2626;color:#fff;border-radius:9px;font-size:10px;font-weight:800;padding:0 5px;line-height:16px}
+.acs{border-top:1px solid var(--line);padding:14px 16px;background:#f8fafc}
+#print{display:none}
+@media print{
+  body{background:#fff}
+  #root{display:none}
+  #print{display:block}
+  @page{margin:8mm}
+}
+.pband{display:flex;align-items:center;gap:3mm;width:254mm;height:25mm;border:0.3mm dashed #999;padding:1.5mm 3mm;margin:0 0 3mm;page-break-inside:avoid;font-family:Inter,Arial,sans-serif;overflow:hidden}
+.pband .fecho{width:26mm;height:100%;border-right:0.3mm dashed #bbb;flex:none}
+.pband svg{width:21mm;height:21mm;flex:none}
+.pband .tx{flex:1;min-width:0}
+.pband .ev{font-size:7pt;text-transform:uppercase;letter-spacing:.06em;color:#555}
+.pband .nm{font-size:15pt;font-weight:800;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pband .fn{font-size:8.5pt;font-weight:700}
+.pband .cd{font-size:8pt;font-family:monospace;letter-spacing:.08em}
+.pband .cor{width:7mm;height:100%;flex:none}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}
+.pcard{border:0.3mm dashed #999;padding:3mm;display:flex;gap:3mm;align-items:center;page-break-inside:avoid;font-family:Inter,Arial,sans-serif;height:32mm;overflow:hidden}
+.pcard svg{width:26mm;height:26mm;flex:none}
+.pcard .nm{font-size:11pt;font-weight:800;text-transform:uppercase}
+.pcard .fn{font-size:8pt;font-weight:700;margin-top:1mm}
+.pcard .cd{font-size:8pt;font-family:monospace;margin-top:1mm}
+.cartaz{text-align:center;font-family:Inter,Arial,sans-serif;padding-top:20mm}
+.cartaz h1{font-size:28pt;margin:0}.cartaz h2{font-size:20pt;margin:4mm 0 10mm;text-transform:uppercase;letter-spacing:.1em}
+.cartaz svg{width:120mm;height:120mm}.cartaz p{font-size:16pt;font-weight:700}
+@media (max-width:900px){ .g2{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:760px){ .ctabs button{padding:8px 11px;font-size:12px} .flash .fbig{font-size:32px} }
 </style>
 </head>
 <body>
 <div id="root"></div>
+<div id="print"></div>
 
 <script type="text/babel" data-presets="react">
 /* =====================================================================
@@ -325,14 +420,14 @@ input,select,textarea{font-family:inherit;font-size:14px}
    navegador.
    ===================================================================== */
 const FIREBASE_CONFIG = {
-  apiKey: "COLE_AQUI",
-  authDomain: "COLE_AQUI",
-  projectId: "COLE_AQUI",
-  storageBucket: "COLE_AQUI",
-  messagingSenderId: "COLE_AQUI",
-  appId: "COLE_AQUI"
+  apiKey: "AIzaSyB_mAxKJRfGa24xUVMHcnOxt9F09B3-xVg",
+  authDomain: "meuacesso-4d62c.firebaseapp.com",
+  projectId: "meuacesso-4d62c",
+  storageBucket: "meuacesso-4d62c.firebasestorage.app",
+  messagingSenderId: "897671591687",
+  appId: "1:897671591687:web:014f800bf8e6677f8077a2"
 };
-const NOME_APP = "MeuGestor";
+const NOME_APP = "Copinha 2027";
 /* Clube: o mapa abre aqui e a sede aparece com o escudo. Os locais iniciais são criados automaticamente na primeira vez. */
 const CLUBE = {
   nome: "EC Meia Noite SAF",
@@ -344,7 +439,8 @@ const CLUBE = {
 };
 /* Chave do Google Maps (projeto Google Cloud "MeuGestor"). Restrita aos sites *.meianoitesaf.com e ao GitHub Pages. */
 const GOOGLE_MAPS_KEY = "AIzaSyABOS7vDlXTSuwZGJoFsoBbTvzlv7tscII";
-const MODO_DEMO = !FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.indexOf("COLE") === 0;
+const PARAMS = new URLSearchParams(location.search);
+const MODO_DEMO = !FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.indexOf("COLE") === 0 || location.protocol === "file:" || PARAMS.has("demo");
 
 const { useState, useEffect, useMemo, useRef } = React;
 
@@ -403,7 +499,8 @@ function PixInfo({ pix, ctx, compacto }) {
 const TIPOS_LOCAL = {
   ct: ["Centro de treinamento", "#15803d"], campo: ["Campo", "#22c55e"], estadio: ["Estádio", "#0284c7"],
   vestiario: ["Vestiário", "#7c3aed"], academia: ["Academia", "#ea580c"], dm: ["Departamento médico", "#dc2626"],
-  alojamento: ["Alojamento", "#db2777"], refeitorio: ["Refeitório", "#ca8a04"], administrativo: ["Administrativo", "#475569"], outro: ["Outro", "#1e293b"]
+  alojamento: ["Alojamento", "#db2777"], refeitorio: ["Refeitório", "#ca8a04"], administrativo: ["Administrativo", "#475569"],
+  portao: ["Portão / entrada", "#111827"], tribuna: ["Tribuna / scouts", "#0f766e"], imprensa: ["Imprensa", "#9333ea"], outro: ["Outro", "#1e293b"]
 };
 const corLocal = l => (TIPOS_LOCAL[l && l.tipo] || TIPOS_LOCAL.outro)[1];
 const PADRAO_MAPA = CLUBE.mapa;
@@ -527,6 +624,10 @@ const P = {
   layers: ["M12 2L2 7l10 5 10-5-10-5z", "M2 17l10 5 10-5", "M2 12l10 5 10-5"],
   alert: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M12 8v4", "M12 16h.01"],
   checksq: ["M9 11l3 3L22 4", "M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"],
+  ticket: ["M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z", "M13 5v2", "M13 11v2", "M13 17v2"],
+  flip: ["M1 4v6h6", "M23 20v-6h-6", "M20.5 9A9 9 0 0 0 5.6 5.6L1 10", "M3.5 15a9 9 0 0 0 14.9 3.4L23 14"],
+  print: ["M6 9V2h12v7", "M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2", "M6 14h12v8H6z"],
+  down: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "M7 10l5 5 5-5", "M12 15V3"],
   camera: ["M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z", "M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"]
 };
 function Icon({ n, s = 18, w = 2 }) {
@@ -559,7 +660,7 @@ function seed() {
     org: { nome: CLUBE.nome, locaisIniciais: true }
   };
 }
-const DEMO_KEY = "meugestor_demo_v4";
+const DEMO_KEY = "copinha_demo_v1";
 const Demo = {
   data: null, subs: {},
   load() { try { this.data = JSON.parse(localStorage.getItem(DEMO_KEY)); } catch (e) {} if (!this.data) this.data = seed(); },
@@ -576,6 +677,7 @@ const Demo = {
 let fbAuth = null, fbDb = null;
 function carregarScript(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 async function carregarFirebase() {
+  if (fbDb) return;
   const v = "10.12.2";
   await carregarScript(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);
   await carregarScript(`https://www.gstatic.com/firebasejs/${v}/firebase-auth-compat.js`);
@@ -583,6 +685,8 @@ async function carregarFirebase() {
   firebase.initializeApp(FIREBASE_CONFIG);
   fbAuth = firebase.auth(); fbDb = firebase.firestore();
   fbAuth.languageCode = "pt";
+  if (PARAMS.has("emulador") && location.hostname === "localhost") { fbAuth.useEmulator("http://127.0.0.1:9099"); fbDb.useEmulator("127.0.0.1", 8085); }
+  else { try { await fbDb.enablePersistence({ synchronizeTabs: true }); } catch (e) {} }
 }
 function criarStore(session) {
   if (session.demo) return {
@@ -591,7 +695,11 @@ function criarStore(session) {
     remove: (col, id) => Promise.resolve(Demo.remove(col, id)),
     listenOrg: cb => { const f = () => cb(Demo.data.org || {}); (Demo.subs.__org = Demo.subs.__org || []).push(f); f(); return () => { Demo.subs.__org = Demo.subs.__org.filter(x => x !== f); }; },
     saveOrg: o => { Demo.data.org = { ...Demo.data.org, ...o }; Demo.persist(); Demo.emit("__org"); return Promise.resolve(); },
-    convite: () => Promise.resolve(), removerConvite: () => Promise.resolve()
+    convite: () => Promise.resolve(), removerConvite: () => Promise.resolve(),
+    get: (col, id) => Promise.resolve(Demo.data[col] && Demo.data[col][id] ? { id, ...Demo.data[col][id] } : null),
+    saveMany: (col, itens) => { itens.forEach(({ id, ...o }) => { Demo.data[col] = Demo.data[col] || {}; Demo.data[col][id] = limpar(o); }); Demo.persist(); Demo.emit(col); return Promise.resolve(); },
+    savePublico: o => { Demo.data.publico = { ...(Demo.data.publico || {}), ...limpar(o) }; Demo.persist(); Demo.emit("__pub"); return Promise.resolve(); },
+    listenPublico: cb => { const f = () => cb(Demo.data.publico || null); (Demo.subs.__pub = Demo.subs.__pub || []).push(f); f(); return () => { Demo.subs.__pub = Demo.subs.__pub.filter(x => x !== f); }; }
   };
   const ref = fbDb.collection("mg_orgs").doc(session.orgId);
   return {
@@ -605,7 +713,11 @@ function criarStore(session) {
     listenOrg: cb => ref.onSnapshot(d => cb(d.data() || {}), e => console.error(e)),
     saveOrg: o => ref.set(limpar(o), { merge: true }),
     convite: (email, dados) => fbDb.collection("mg_convites").doc(email.toLowerCase().trim()).set({ ...dados, orgId: session.orgId }, { merge: true }),
-    removerConvite: email => fbDb.collection("mg_convites").doc(email.toLowerCase().trim()).delete().catch(() => {})
+    removerConvite: email => fbDb.collection("mg_convites").doc(email.toLowerCase().trim()).delete().catch(() => {}),
+    get: async (col, id) => { const d = await ref.collection(col).doc(id).get(); return d.exists ? { id: d.id, ...d.data() } : null; },
+    saveMany: async (col, itens) => { for (let i = 0; i < itens.length; i += 400) { const b = fbDb.batch(); itens.slice(i, i + 400).forEach(({ id, ...o }) => b.set(ref.collection(col).doc(id), limpar(o))); await b.commit(); } },
+    savePublico: o => fbDb.collection("mg_publico").doc(session.orgId).set(limpar(o), { merge: true }),
+    listenPublico: cb => fbDb.collection("mg_publico").doc(session.orgId).onSnapshot(d => cb(d.exists ? d.data() : null), () => cb(null))
   };
 }
 
@@ -697,7 +809,7 @@ function AuthScreen() {
   }
   return (
     <div className="auth"><form className="box" onSubmit={enviar}>
-      <div className="row" style={{ marginBottom: 16 }}><div className="side" style={{ position: "static", width: "auto", background: "none", padding: 0 }}><div className="logo" style={{ margin: 0, background: "var(--pri)", color: "#fff" }}><Bola /></div></div><div><h1>{NOME_APP}</h1><div className="muted small">Gestão de atividades da sua equipe</div></div></div>
+      <div className="row" style={{ marginBottom: 16 }}><div className="side" style={{ position: "static", width: "auto", background: "none", padding: 0 }}><div className="logo" style={{ margin: 0, background: "var(--pri)", color: "#fff" }}><Bola /></div></div><div><h1>{NOME_APP}</h1><div className="muted small">Operação, credenciamento e acesso</div></div></div>
       <div className="tabs" style={{ marginBottom: 18, width: "100%" }}>
         {[["entrar", "Entrar"], ["empresa", "Criar empresa"], ["convite", "Tenho convite"]].map(([k, l]) =>
           <button type="button" key={k} className={aba === k ? "on" : ""} style={{ flex: 1 }} onClick={() => { setAba(k); setErro(""); setMsg(""); }}>{l}</button>)}
@@ -735,7 +847,7 @@ function VerificarScreen({ user, onOk }) {
 
 /* ================================= MAIN ================================= */
 const NAV = [
-  ["mapa", "pin", "Clube"], ["painel", "home", "Painel"], ["lista", "list", "Atividades"], ["kanban", "kanban", "Kanban"],
+  ["mapa", "pin", "Clube"], ["acesso", "ticket", "Acesso"], ["painel", "home", "Painel"], ["lista", "list", "Atividades"], ["kanban", "kanban", "Kanban"],
   ["calendario", "cal", "Agenda"], ["projetos", "folder", "Projetos"], ["equipe", "users", "Elenco"]
 ];
 
@@ -761,6 +873,11 @@ function Main({ session }) {
   const [modalEvento, setModalEvento] = useState(null);
   const [toast, setToast] = useState("");
   const [busca, setBusca] = useState("");
+  const [categorias, setCategorias] = useState([]); const [credenciados, setCredenciados] = useState([]); const [pulseirasHoje, setPulseirasHoje] = useState([]);
+  const [registros, setRegistros] = useState([]); const [chamados, setChamados] = useState([]); const [publico, setPublico] = useState(null);
+  const [subAcesso, setSubAcesso] = useState(null); const [portariaLocal, setPortariaLocal] = useState(null); const [impressao, setImpressao] = useState(null);
+  const [hoje, setHoje] = useState(hojeISO());
+  useEffect(() => { const t = setInterval(() => setHoje(hojeISO()), 30000); return () => clearInterval(t); }, []);
 
   const meuId = session.demo ? demoMembro : session.membroId;
   const eu = membros.find(m => m.id === meuId);
@@ -776,6 +893,22 @@ function Main({ session }) {
     ];
     return () => u.forEach(f => f && f());
   }, [store]);
+  useEffect(() => {
+    const u = [store.listen("categorias", v => setCategorias(v.sort((a, b) => (a.nome || "").localeCompare(b.nome || "")))), store.listen("credenciados", v => setCredenciados(v.map(c => ({ ...c, cpf: c.cpf || c.id })))), store.listenPublico(setPublico)];
+    return () => u.forEach(f => f && f());
+  }, [store]);
+  useEffect(() => {
+    const u = [store.listen("pulseiras", v => setPulseirasHoje(v.filter(p => p.dia === hoje).map(p => ({ ...p, codigo: p.codigo || p.id }))), ["dia", hoje]),
+      store.listen("registros", v => setRegistros(v.filter(r => r.dia === hoje)), ["dia", hoje]),
+      store.listen("chamados", v => setChamados(v.filter(c => c.dia === hoje)), ["dia", hoje])];
+    return () => u.forEach(f => f && f());
+  }, [store, hoje]);
+  useEffect(() => {
+    if (!impressao) return;
+    document.getElementById("print").innerHTML = impressao;
+    const t = setTimeout(() => { window.print(); setImpressao(null); }, 300);
+    return () => clearTimeout(t);
+  }, [impressao]);
 
   useEffect(() => { if (!session.demo && eu && !eu.uid) store.save("membros", eu.id, { uid: session.uid }).catch(() => {}); }, [eu && eu.id]);
   useEffect(() => { if (toast) { const t = setTimeout(() => setToast(""), 2600); return () => clearTimeout(t); } }, [toast]);
@@ -784,9 +917,20 @@ function Main({ session }) {
   const mapM = useMemo(() => Object.fromEntries(membros.map(m => [m.id, m])), [membros]);
   const mapL = useMemo(() => Object.fromEntries(locais.map(l => [l.id, l])), [locais]);
   const mapP = useMemo(() => Object.fromEntries(projetos.map(p => [p.id, p])), [projetos]);
+  const mapCat = useMemo(() => Object.fromEntries(categorias.map(c => [c.id, c])), [categorias]);
+  const mapCred = useMemo(() => Object.fromEntries(credenciados.map(c => [c.cpf, c])), [credenciados]);
+  const mapPulHoje = useMemo(() => Object.fromEntries(pulseirasHoje.map(p => [p.codigo, p])), [pulseirasHoje]);
+  const situacao = useMemo(() => situacaoHoje(registros, hoje), [registros, hoje]);
+  const chAbertos = chamados.filter(c => c.status !== "resolvido").length;
+  const nAntes = useRef(chAbertos);
+  useEffect(() => { if (chAbertos > nAntes.current && gestor) bip("warn"); nAntes.current = chAbertos; }, [chAbertos]);
   const mapPix = useMemo(() => Object.fromEntries(pix.filter(x => gestor || x.membroId === meuId).map(x => [x.membroId || x.id, x])), [pix, gestor, meuId]);
 
-  const ctx = { store, membros, projetos, atividades: visiveis, eventos, locais, mapL, prontoLocais: !!(prontos.locais && prontos.org), localSel, setLocalSel, org, eu, meuId, role, gestor, mapM, mapP, mapPix, session,
+  const ctx = { categorias, mapCat, credenciados, mapCred, pulseirasHoje, mapPulHoje, registros, chamados, situacao, publico, hoje,
+    subAcesso, setSubAcesso, portariaLocal, setPortariaLocal, imprimir: setImpressao,
+    irAcesso: sub => { setSubAcesso(sub); setView("acesso"); setPerfilId(null); },
+    abrirPortaria: id => { setPortariaLocal(id); setSubAcesso("portaria"); setView("acesso"); setPerfilId(null); },
+    store, membros, projetos, atividades: visiveis, eventos, locais, mapL, prontoLocais: !!(prontos.locais && prontos.org), localSel, setLocalSel, org, eu, meuId, role, gestor, mapM, mapP, mapPix, session,
     abrirLocal: l => setModalLocal(l),
     verNoMapa: id => { setLocalSel(id); setView("mapa"); setPerfilId(null); },
     notificar: setToast,
@@ -824,13 +968,13 @@ function Main({ session }) {
   }
 
   const ctx_nomeClube = org.nome || CLUBE.nome;
-  const titulos = { painel: "Meu painel", lista: "Atividades", kanban: "Quadro Kanban", calendario: "Agenda", mapa: ctx_nomeClube, projetos: "Projetos", equipe: "Elenco", perfil: "Perfil", config: "Configurações" };
+  const titulos = { painel: "Meu painel", lista: "Atividades", kanban: "Quadro Kanban", calendario: "Agenda", mapa: ctx_nomeClube, acesso: "Credenciamento e acesso", projetos: "Projetos", equipe: "Elenco", perfil: "Perfil", config: "Configurações" };
 
   return (
     <div className="app">
       <nav className="side">
         <div className="logo" title={org.nome || NOME_APP}>{org.escudo ? <img src={org.escudo} alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : <Bola />}</div>
-        {NAV.map(([k, ic, l]) => <button key={k} className={"nb" + (view === k || (k === "equipe" && view === "perfil") ? " on" : "")} title={l} onClick={() => ctx.ir(k)}><Icon n={ic} s={20} /><span>{l}</span></button>)}
+        {NAV.map(([k, ic, l]) => <button key={k} className={"nb" + (view === k || (k === "equipe" && view === "perfil") ? " on" : "")} title={l} onClick={() => ctx.ir(k)}><Icon n={ic} s={20} /><span>{l}</span>{k === "acesso" && chAbertos > 0 && <i className="bdg">{chAbertos}</i>}</button>)}
         <div className="spacer" />
         <button className={"nb" + (view === "config" ? " on" : "")} title="Configurações" onClick={() => ctx.ir("config")}><Icon n="cog" s={20} /><span>Ajustes</span></button>
         <button className="nb hide-m" title="Meu perfil" onClick={() => eu && ctx.abrirPerfil(eu.id)}><Avatar m={eu} size={34} /></button>
@@ -848,6 +992,7 @@ function Main({ session }) {
         {view === "mapa" && <Mapa ctx={ctx} />}
         {view !== "mapa" && <div className="page">
           {session.demo && <div className="banner"><Icon n="alert" /><span className="grow">Modo demonstração: os dados ficam só neste navegador. Você está como <b>{eu?.nome}</b> ({PAPEIS[role]}). Troque de usuário em Ajustes para ver o app como gestor ou executor.</span></div>}
+          {view === "acesso" && <Acesso ctx={ctx} />}
           {view === "painel" && <Painel ctx={ctx} />}
           {view === "lista" && <Lista ctx={ctx} inicial={filtroLista} />}
           {view === "kanban" && <Kanban ctx={ctx} />}
@@ -1321,10 +1466,18 @@ const GLIFOS = {
   alojamento: ["M3 18V7", "M3 14h18v4", "M21 14v-1a3 3 0 0 0-3-3h-7v4", "M7 12.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"],
   refeitorio: ["M7 3v8", "M4 3v4a3 3 0 0 0 6 0V3", "M7 11v10", "M17 21V3c-2.5 1.5-3.5 5-3 9h3"],
   administrativo: ["M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z", "M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"],
+  portao: ["M3 21V8l9-5 9 5v13", "M7 21V11h10v10", "M12 11v10"],
+  tribuna: ["M3 20h18", "M5 20v-4h14v4", "M7 16v-4h10v4", "M9 12V8h6v4"],
+  imprensa: ["M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z", "M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"],
   outro: ["M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M19 10c0 6-7 11-7 11s-7-5-7-11a7 7 0 0 1 14 0z"]
 };
 function Glifo({ tipo, s = 16 }) { return <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">{(GLIFOS[tipo] || GLIFOS.outro).map((d, i) => <path key={i} d={d} />)}</svg>; }
-function svgPin(tipo, cor, n, atr, sel) {
+function occLocal(ctx, l) {
+  if (!l.acesso || !ctx.situacao) return null;
+  const n = (ctx.situacao.dentro[l.id] || []).length, lot = +l.lotacao || 0;
+  return { txt: lot ? `${n}/${lot}` : String(n), cheio: lot > 0 && n >= lot, alerta: (ctx.chamados || []).some(c => c.localId === l.id && c.status !== "resolvido") };
+}
+function svgPin(tipo, cor, n, atr, sel, occ) {
   const gl = (GLIFOS[tipo] || GLIFOS.outro).map(d => `<path d="${d}"/>`).join("");
   const badge = n ? `<circle cx="38" cy="9" r="9" fill="${atr ? "#ef4444" : "#fff"}" stroke="${atr ? "#fff" : cor}" stroke-width="2"/><text x="38" y="13" text-anchor="middle" font-family="Inter,Arial" font-size="11" font-weight="800" fill="${atr ? "#fff" : cor}">${n > 99 ? "99+" : n}</text>` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56">
@@ -1333,7 +1486,7 @@ function svgPin(tipo, cor, n, atr, sel) {
     <path d="M17 38 L24 51 L31 38 Z" fill="${cor}" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
     <circle cx="24" cy="23" r="18" fill="${cor}" stroke="#fff" stroke-width="3"/>
     <g transform="translate(14 13) scale(.83)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${gl}</g>
-    ${badge}</svg>`;
+    ${badge}${occ ? `${occ.alerta ? `<circle cx="24" cy="23" r="21.5" fill="none" stroke="#dc2626" stroke-width="3.5"/>` : ""}<rect x="2" y="57" width="44" height="15" rx="7.5" fill="${occ.cheio ? "#dc2626" : "#fff"}" stroke="${occ.cheio ? "#fff" : cor}" stroke-width="1.5"/><text x="24" y="68" text-anchor="middle" font-family="Inter,Arial" font-size="10.5" font-weight="800" fill="${occ.cheio ? "#fff" : "#111"}">${occ.txt}</text>` : ""}</svg>`.replace('height="56" viewBox="0 0 48 56"', occ ? 'height="74" viewBox="0 0 48 74"' : 'height="56" viewBox="0 0 48 56"');
 }
 function svgSede(escudo) {
   const centro = escudo
@@ -1406,15 +1559,15 @@ function MapaGoogle({ ctx, mini, full, base = "sat", adicionando, onAdd, onPin, 
     const m = map.current; if (!m) return;
     Object.values(pins.current).forEach(p => p.setMap(null)); pins.current = {};
     filtrarLocais(ctx, tipos).forEach(l => {
-      const st = statsLocal(l.id, ctx.atividades); const tam = mini ? .8 : 1;
-      const mk = new google.maps.Marker({ map: m, position: { lat: l.lat, lng: l.lng }, title: l.nome + (st.abertas ? ` (${st.abertas} em aberto)` : ""),
-        icon: { url: svgUrl(svgPin(l.tipo, corLocal(l), st.abertas, st.atr, sel === l.id)), scaledSize: new google.maps.Size(48 * tam, 56 * tam), anchor: new google.maps.Point(24 * tam, 52 * tam) },
+      const st = statsLocal(l.id, ctx.atividades); const tam = mini ? .8 : 1; const oc = occLocal(ctx, l); const hh = oc ? 74 : 56;
+      const mk = new google.maps.Marker({ map: m, position: { lat: l.lat, lng: l.lng }, title: l.nome + (oc ? ` (${oc.txt} dentro)` : "") + (st.abertas ? ` (${st.abertas} em aberto)` : ""),
+        icon: { url: svgUrl(svgPin(l.tipo, corLocal(l), st.abertas, st.atr, sel === l.id, oc)), scaledSize: new google.maps.Size(48 * tam, hh * tam), anchor: new google.maps.Point(24 * tam, 52 * tam) },
         draggable: !mini && ctx.gestor, zIndex: sel === l.id ? 999 : 10 });
       mk.addListener("click", () => cbs.current.onPin && cbs.current.onPin(l.id));
       mk.addListener("dragend", e => ctx.store.save("locais", l.id, { lat: e.latLng.lat(), lng: e.latLng.lng() }).then(() => ctx.notificar("Pin movido")).catch(er => ctx.notificar(traduzErro(er))));
       pins.current[l.id] = mk;
     });
-  }, [ctx.locais, ctx.atividades, ctx.gestor, sel, tipos]);
+  }, [ctx.locais, ctx.atividades, ctx.gestor, sel, tipos, ctx.situacao, ctx.chamados]);
   return <div ref={el} className={"mapa" + (mini ? " mini" : "") + (full ? " full" : "")} />;
 }
 
@@ -1454,15 +1607,15 @@ function MapaLeaflet({ ctx, mini, full, base = "sat", adicionando, onAdd, onPin,
     const m = map.current; if (!m) return;
     Object.values(pins.current).forEach(p => m.removeLayer(p)); pins.current = {};
     filtrarLocais(ctx, tipos).forEach(l => {
-      const st = statsLocal(l.id, ctx.atividades); const tam = mini ? .8 : 1; const w = 48 * tam, h = 56 * tam;
-      const icon = L.divIcon({ className: "", html: `<img class="mpin" src="${svgUrl(svgPin(l.tipo, corLocal(l), st.abertas, st.atr, sel === l.id))}" width="${w}" height="${h}">`, iconSize: [w, h], iconAnchor: [w / 2, 52 * tam] });
+      const st = statsLocal(l.id, ctx.atividades); const tam = mini ? .8 : 1; const oc = occLocal(ctx, l); const w = 48 * tam, h = (oc ? 74 : 56) * tam;
+      const icon = L.divIcon({ className: "", html: `<img class="mpin" src="${svgUrl(svgPin(l.tipo, corLocal(l), st.abertas, st.atr, sel === l.id, oc))}" width="${w}" height="${h}">`, iconSize: [w, h], iconAnchor: [w / 2, 52 * tam] });
       const mk = L.marker([l.lat, l.lng], { icon, draggable: !mini && ctx.gestor, riseOnHover: true, zIndexOffset: sel === l.id ? 1000 : 0 }).addTo(m);
-      mk.bindTooltip(`<b>${l.nome.replace(/</g, "&lt;")}</b>${st.abertas ? `<br>${st.abertas} em aberto` : ""}`, { direction: "top", offset: [0, -h + 6] });
+      mk.bindTooltip(`<b>${l.nome.replace(/</g, "&lt;")}</b>${oc ? `<br>${oc.txt} dentro` : ""}${st.abertas ? `<br>${st.abertas} em aberto` : ""}`, { direction: "top", offset: [0, -52 * tam + 6] });
       mk.on("click", () => cbs.current.onPin && cbs.current.onPin(l.id));
       mk.on("dragend", e => { const p = e.target.getLatLng(); ctx.store.save("locais", l.id, { lat: p.lat, lng: p.lng }).then(() => ctx.notificar("Pin movido")).catch(er => ctx.notificar(traduzErro(er))); });
       pins.current[l.id] = mk;
     });
-  }, [ctx.locais, ctx.atividades, ctx.gestor, sel, tipos]);
+  }, [ctx.locais, ctx.atividades, ctx.gestor, sel, tipos, ctx.situacao, ctx.chamados]);
   if (!window.L) return <div className={"mapa" + (mini ? " mini" : "") + (full ? " full" : "")} style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: 20, textAlign: "center" }}><span className="muted small">Não foi possível carregar o mapa. Verifique a internet e recarregue a página.</span></div>;
   return <div ref={el} className={"mapa" + (mini ? " mini" : "") + (full ? " full" : "") + (adicionando ? " add" : "")} />;
 }
@@ -1595,6 +1748,16 @@ function Mapa({ ctx }) {
                 <a className="btn sm" href={linkGoogle(l)} target="_blank" rel="noopener">Google Maps</a>
               </div>
             </div>
+            {l.acesso && (() => { const oc = occLocal(ctx, l); const cats = ctx.categorias.filter(c => (c.espacos || []).includes(l.id)); const chs = ctx.chamados.filter(c => c.localId === l.id && c.status !== "resolvido"); return (
+              <div className="acs">
+                <div className="row"><b className="grow">Controle de acesso</b><span className={"lotbig" + (oc.cheio ? " cheio" : "")}>{oc.txt} dentro</span></div>
+                <div className="small" style={{ marginTop: 6 }}>Quem entra: {cats.map(c => c.nome).join(", ") || "nenhuma categoria"}</div>
+                {chs.length > 0 && <div className="small" style={{ marginTop: 6, color: "#dc2626", fontWeight: 700 }}>{chs.length} chamado{chs.length > 1 ? "s" : ""} em aberto neste portão</div>}
+                <div className="row wrap" style={{ gap: 8, marginTop: 10 }}>
+                  <button className="btn sm pri" onClick={() => ctx.abrirPortaria(l.id)}><Icon n="camera" s={14} />Abrir portaria aqui</button>
+                  {chs.length > 0 && <button className="btn sm danger" onClick={() => ctx.irAcesso("chamados")}>Ver chamados</button>}
+                </div>
+              </div>); })()}
             <div style={{ borderTop: "1px solid var(--line)" }}>
               {tarefas.length === 0 && <div className="empty small">Nenhuma atividade neste local.</div>}
               {tarefas.slice(0, qtd).map(a => <div key={a.id} className={ctx.gestor ? "desv" : ""} style={{ position: "relative" }}><TarefaRow a={a} ctx={ctx} />
@@ -1665,6 +1828,8 @@ function LocalModal({ ctx, inicial, onClose }) {
       <div className="fld"><label>Nome do local</label><input autoFocus value={l.nome} onChange={e => set("nome", e.target.value)} placeholder="Ex.: Campo 2, Vestiário Sub-17" /></div>
       <div className="fld"><label>Tipo</label><select value={l.tipo} onChange={e => set("tipo", e.target.value)}>{Object.entries(TIPOS_LOCAL).map(([k, [n]]) => <option key={k} value={k}>{n}</option>)}</select></div>
       <div className="fld"><label>Observações</label><textarea value={l.descricao || ""} onChange={e => set("descricao", e.target.value)} placeholder="Ponto de referência, horário de uso, responsável pela chave..." /></div>
+      <label className="row small" style={{ gap: 8, marginBottom: 12, cursor: "pointer", fontWeight: 600 }}><input type="checkbox" checked={!!l.acesso} onChange={e => set("acesso", e.target.checked)} />Este espaço tem portaria (controle de entrada com pulseira)</label>
+      {l.acesso && <div className="fld"><label>Lotação máxima (0 = sem limite)</label><input type="number" min="0" value={l.lotacao || 0} onChange={e => set("lotacao", Math.max(0, +e.target.value || 0))} /></div>}
       <div className="row" style={{ gap: 12 }}>
         <div className="fld grow"><label>Latitude</label><input value={l.lat} onChange={e => set("lat", e.target.value)} /></div>
         <div className="fld grow"><label>Longitude</label><input value={l.lng} onChange={e => set("lng", e.target.value)} /></div>
@@ -2043,7 +2208,793 @@ function EventoModal({ ctx, inicial, onClose }) {
   );
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+/* =====================================================================
+   CONTROLE DE ACESSO: credenciamento, balcão, portaria, chamados
+   ===================================================================== */
+const PREFIXO_QR = "MA1:";                     // pulseira: só "MA1:" + código, nunca dados pessoais
+const PREFIXO_CAD = "MNC:";                    // QR do pré-cadastro (celular da pessoa)
+const ALFA = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+function novoCodigo(existentes) {
+  let c;
+  do { c = ""; const r = crypto.getRandomValues(new Uint32Array(6)); for (const n of r) c += ALFA[n % ALFA.length]; } while (existentes && existentes.has(c));
+  return c;
+}
+function lerQR(txt) {
+  const t = (txt || "").trim().toUpperCase().replace(/\s/g, "");
+  let m = t.match(/^MNC:([0-9A-Z]{6,20})$/); if (m) return { tipo: "cadastro", token: m[1] };
+  m = t.match(/^MA1:([2-9A-Z]{4,12})$/) || t.match(/^([2-9A-HJ-NP-Z]{6})$/); if (m) return { tipo: "pulseira", codigo: m[1] };
+  const d = t.replace(/\D/g, ""); if (d.length === 11 && /^[\d.\-]+$/.test(t)) return { tipo: "cpf", cpf: d };
+  return null;
+}
+const soDig = s => (s || "").replace(/\D/g, "");
+function cpfValido(c) {
+  c = soDig(c); if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+  for (let t = 9; t < 11; t++) { let s = 0; for (let i = 0; i < t; i++) s += +c[i] * (t + 1 - i); if (((s * 10) % 11) % 10 !== +c[t]) return false; }
+  return true;
+}
+const fmtCPF = c => { c = soDig(c); return c.length === 11 ? `${c.slice(0, 3)}.${c.slice(3, 6)}.${c.slice(6, 9)}-${c.slice(9)}` : c; };
+const cpfOculto = c => { c = soDig(c); return c.length === 11 ? `***.${c.slice(3, 6)}.${c.slice(6, 9)}-**` : ""; };
+const mascCPF = v => { const d = soDig(v).slice(0, 11); return d.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2"); };
+const mascTel = v => { const d = soDig(v).slice(0, 11); if (d.length <= 2) return d; if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`; if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`; return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`; };
+const hhmm = ms => ms ? new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+const normal = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const tokenNovo = () => { let s = ""; const r = crypto.getRandomValues(new Uint32Array(10)); for (const n of r) s += ALFA[n % ALFA.length]; return s; };
+const linkCadastro = orgId => `${location.origin}${location.pathname}?credenciar=${encodeURIComponent(orgId)}`;
+const espacosAcesso = ctx => ctx.locais.filter(l => l.acesso).sort((a, b) => a.nome.localeCompare(b.nome));
+const CATEGORIAS_SUGERIDAS = [
+  { nome: "Olheiro", cor: "#2563eb", cota: 0, aprovacaoAuto: false, publica: true },
+  { nome: "Prefeitura", cor: "#16a34a", cota: 0, aprovacaoAuto: false, publica: true },
+  { nome: "Convidado", cor: "#ca8a04", cota: 0, aprovacaoAuto: false, publica: true },
+  { nome: "Imprensa", cor: "#9333ea", cota: 0, aprovacaoAuto: false, publica: true },
+  { nome: "Staff", cor: "#111111", cota: 0, aprovacaoAuto: true, publica: false }
+];
+const CORES_CAT = ["#2563eb", "#16a34a", "#ca8a04", "#9333ea", "#dc2626", "#ea580c", "#0891b2", "#db2777", "#111111", "#6b7280"];
+
+function svgQR(texto, tam = 100) {
+  const q = qrcode(0, "M"); q.addData(texto); q.make();
+  const n = q.getModuleCount(), m = 2, total = n + m * 2; let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${tam}" height="${tam}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+const QRImg = ({ texto, s = 120 }) => <span className="qrimg" dangerouslySetInnerHTML={{ __html: svgQR(texto, s) }} />;
+let _ac = null;
+function bip(tipo) {
+  try {
+    _ac = _ac || new (window.AudioContext || window.webkitAudioContext)();
+    const tons = tipo === "ok" ? [[880, .09], [1320, .12]] : tipo === "no" ? [[220, .35]] : [[660, .12], [660, .12]];
+    let t = _ac.currentTime;
+    tons.forEach(([f, d]) => { const o = _ac.createOscillator(), g = _ac.createGain(); o.frequency.value = f; o.type = tipo === "no" ? "square" : "sine"; g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(_ac.destination); o.start(t); o.stop(t + d); t += d + .04; });
+  } catch (e) {}
+}
+const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* situação de hoje: quem está dentro de cada espaço */
+function situacaoHoje(registros, hoje) {
+  const ult = {}; const dentro = {};
+  [...registros].filter(r => r.dia === hoje && (r.resultado === "ok" || r.resultado === "warn")).sort((a, b) => a.em - b.em).forEach(r => {
+    if (r.modo === "encerrar") { Object.keys(ult).forEach(k => { if (k.endsWith("|" + r.codigo)) delete ult[k]; }); return; }
+    const k = r.localId + "|" + r.codigo;
+    if (r.modo === "entrada") ult[k] = r; else delete ult[k];
+  });
+  Object.values(ult).forEach(r => { (dentro[r.localId] = dentro[r.localId] || []).push(r); });
+  return { ult, dentro };
+}
+
+function avaliarAcesso(ctx, pl, local, modo) {
+  const hoje = hojeISO();
+  const cred = pl && pl.credCpf ? ctx.mapCred[pl.credCpf] : null;
+  const cat = pl ? ctx.mapCat[pl.categoriaId] : null;
+  const r = (resultado, motivo) => ({ resultado, motivo, pl, cred, cat });
+  if (!pl) return r("no", "Pulseira não cadastrada no sistema");
+  if (pl.status === "branco") return r("no", "Pulseira em branco: a pessoa precisa passar no credenciamento");
+  if (pl.status === "bloqueada") return r("no", "Pulseira bloqueada" + (pl.motivoBloqueio ? `: ${pl.motivoBloqueio}` : ""));
+  if (pl.status === "encerrada") return r("no", `Pulseira já foi encerrada (rasgada) às ${hhmm(pl.encerradaEm)}`);
+  if (pl.dia !== hoje) return r("no", `Pulseira de outro dia (${fmt(pl.dia)}). Vale só no dia em que foi entregue.`);
+  if (cred && cred.status === "recusado") return r("no", "Cadastro desta pessoa foi recusado");
+  const k = local.id + "|" + pl.codigo; const entrou = ctx.situacao.ult[k];
+  if (modo === "saida") return entrou ? r("ok", "Saída registrada") : r("warn", "Saída sem entrada registrada neste espaço");
+  if (modo === "encerrar") return r("ok", "Pulseira encerrada. Pode rasgar.");
+  if (!cat) return r("no", "Pulseira sem categoria");
+  if (!(cat.espacos || []).includes(local.id)) return r("no", `${cat.nome} não tem acesso a ${local.nome}`);
+  if (entrou) return r("no", `Esta pulseira já está dentro de ${local.nome} (entrou às ${hhmm(entrou.em)}). Pode ser cópia ou foto do QR.`);
+  const lot = +local.lotacao || 0; const n = (ctx.situacao.dentro[local.id] || []).length;
+  if (lot > 0 && n >= lot) return r("cheio", `${local.nome} está lotado (${n}/${lot}). Aguarde uma saída.`);
+  return r("ok", lot > 0 ? `Lotação: ${n + 1}/${lot}` : "Acesso liberado");
+}
+
+/* ============================== LEITOR (câmera + USB) ============================== */
+function Camera({ onTexto, overlay, compacta, rotulo }) {
+  const video = useRef(); const canvas = useRef(); const stream = useRef(); const loop = useRef(); const det = useRef(null); const cb = useRef(onTexto); cb.current = onTexto;
+  const [ligada, setLigada] = useState(false); const [erro, setErro] = useState(""); const [frontal, setFrontal] = useState(false);
+  async function ligar() {
+    setErro("");
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: frontal ? "user" : { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      stream.current = s; video.current.srcObject = s; await video.current.play(); setLigada(true);
+      if ("BarcodeDetector" in window) { try { const f = await BarcodeDetector.getSupportedFormats(); if (f.includes("qr_code")) det.current = new BarcodeDetector({ formats: ["qr_code"] }); } catch (e) { det.current = null; } }
+      const tick = async () => {
+        const v = video.current;
+        if (v && v.readyState >= 2) {
+          try {
+            if (det.current) { const r = await det.current.detect(v); if (r[0]) cb.current(r[0].rawValue, "camera"); }
+            else if (window.jsQR) {
+              const cv = canvas.current, w = 480, h = Math.round(v.videoHeight / v.videoWidth * 480) || 360;
+              cv.width = w; cv.height = h; const g = cv.getContext("2d", { willReadFrequently: true }); g.drawImage(v, 0, 0, w, h);
+              const q = jsQR(g.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" }); if (q && q.data) cb.current(q.data, "camera");
+            }
+          } catch (e) {}
+        }
+        loop.current = setTimeout(tick, 140);
+      };
+      tick();
+    } catch (e) { setErro(e && e.name === "NotAllowedError" ? "Permissão da câmera negada. Libere a câmera nas configurações do navegador." : "Não foi possível abrir a câmera. Digite o código ou use um leitor USB."); setLigada(false); }
+  }
+  function desligar() { clearTimeout(loop.current); if (stream.current) stream.current.getTracks().forEach(t => t.stop()); stream.current = null; setLigada(false); }
+  useEffect(() => () => desligar(), []);
+  useEffect(() => { if (ligada) { desligar(); setTimeout(ligar, 50); } }, [frontal]);
+  // leitor USB / Bluetooth (funciona como teclado e manda Enter no fim)
+  useEffect(() => {
+    let buf = "", t0 = 0;
+    const f = e => {
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      const now = Date.now(); if (now - t0 > 120) buf = ""; t0 = now;
+      if (e.key === "Enter") { if (buf.length >= 4) cb.current(buf, "usb"); buf = ""; }
+      else if (e.key.length === 1) buf += e.key;
+    };
+    window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f);
+  }, []);
+  return (
+    <div className={"cam" + (compacta ? " compacta" : "")}>
+      <video ref={video} playsInline muted style={{ display: ligada ? "block" : "none" }} />
+      <canvas ref={canvas} style={{ display: "none" }} />
+      {ligada && <div className="mira" />}
+      {overlay}
+      {!ligada && <div className="msg"><div style={{ marginBottom: 14, opacity: .85 }}>{erro || rotulo || "Aponte a câmera para o QR code"}</div><button className="btn" onClick={ligar}><Icon n="camera" s={16} />Ligar câmera</button></div>}
+      {ligada && <div className="lado"><button className="btn sm" onClick={() => setFrontal(!frontal)}><Icon n="flip" s={14} />Virar</button><button className="btn sm" onClick={desligar}>Desligar</button></div>}
+    </div>
+  );
+}
+function CampoCodigo({ onCodigo, placeholder }) {
+  const [v, setV] = useState("");
+  return <form className="row" onSubmit={e => { e.preventDefault(); if (v.trim()) { onCodigo(v.trim(), "manual"); setV(""); } }}>
+    <input className="cod" value={v} onChange={e => setV(e.target.value.toUpperCase())} placeholder={placeholder || "Ou digite o código"} />
+    <button className="btn pri">OK</button>
+  </form>;
+}
+/* evita ler o mesmo QR várias vezes seguidas enquanto ele está na frente da câmera */
+function useAntiRepeticao(ms = 6000) {
+  const ult = useRef({ t: "", em: 0 }); const pausa = useRef(0);
+  return (txt, origem) => {
+    const now = Date.now(); if (origem === "camera" && now < pausa.current) return false;
+    if (origem === "camera" && ult.current.t === txt && now - ult.current.em < ms) { ult.current.em = now; return false; }
+    ult.current = { t: txt, em: now }; pausa.current = now + 1800; return true;
+  };
+}
+async function buscarPulseira(ctx, codigo) {
+  if (ctx.mapPulHoje[codigo]) return ctx.mapPulHoje[codigo];
+  try { return await ctx.store.get("pulseiras", codigo); } catch (e) { return null; }
+}
+
+/* ============================== MÓDULO ACESSO ============================== */
+const SUBABAS = [
+  ["jogo", "Painel do jogo", true], ["balcao", "Credenciamento", false], ["portaria", "Portaria", false], ["chamados", "Chamados", false],
+  ["credenciados", "Cadastros", true], ["pulseiras", "Pulseiras", true], ["config", "Categorias e espaços", true]
+];
+function Acesso({ ctx }) {
+  const abas = SUBABAS.filter(([, , g]) => !g || ctx.gestor);
+  const [sub, setSub] = useState(() => { try { const s = localStorage.getItem("cp_sub"); if (s && abas.some(a => a[0] === s)) return s; } catch (e) {} return ctx.gestor ? "jogo" : "portaria"; });
+  useEffect(() => { try { localStorage.setItem("cp_sub", sub); } catch (e) {} }, [sub]);
+  useEffect(() => { if (ctx.subAcesso) { setSub(ctx.subAcesso); ctx.setSubAcesso(null); } }, [ctx.subAcesso]);
+  const abertos = ctx.chamados.filter(c => c.status !== "resolvido").length;
+  const pend = ctx.credenciados.filter(c => c.status === "pendente").length;
+  return <>
+    <div className="ctabs">{abas.map(([k, l]) => <button key={k} className={(sub === k ? "on" : "") + (k === "chamados" && abertos ? " alerta" : "")} onClick={() => setSub(k)}>{l}
+      {k === "chamados" && abertos > 0 && <b>{abertos}</b>}{k === "credenciados" && pend > 0 && <b>{pend}</b>}</button>)}</div>
+    {sub === "jogo" && <PainelJogo ctx={ctx} ir={setSub} />}
+    {sub === "balcao" && <Balcao ctx={ctx} />}
+    {sub === "portaria" && <Portaria ctx={ctx} />}
+    {sub === "chamados" && <Chamados ctx={ctx} />}
+    {sub === "credenciados" && <Credenciados ctx={ctx} />}
+    {sub === "pulseiras" && <Pulseiras ctx={ctx} />}
+    {sub === "config" && <ConfigAcesso ctx={ctx} />}
+  </>;
+}
+const CatChip = ({ c }) => c ? <span className="chip" style={{ background: c.cor || "#111" }}>{c.nome}</span> : <span className="small muted">Sem categoria</span>;
+const STATUS_CRED = { pendente: ["Aguardando aprovação", "#d97706"], aprovado: ["Aprovado", "#16a34a"], recusado: ["Recusado", "#dc2626"] };
+const CredStatus = ({ s }) => { const x = STATUS_CRED[s] || STATUS_CRED.pendente; return <span className="chip" style={{ background: x[1] }}>{x[0]}</span>; };
+
+/* ---------------------------- Painel do jogo ---------------------------- */
+function PainelJogo({ ctx, ir }) {
+  const [qtd, setQtd] = useState(10); const [qtdR, setQtdR] = useState(8);
+  const hoje = hojeISO();
+  const emitidas = ctx.pulseirasHoje.filter(p => p.status === "ativa" || p.status === "encerrada");
+  const presentes = {}; Object.values(ctx.situacao.ult).forEach(r => { presentes[r.codigo] = presentes[r.codigo] || []; presentes[r.codigo].push(r); });
+  const listaPres = Object.entries(presentes).map(([codigo, regs]) => { const pl = ctx.mapPulHoje[codigo]; const cred = pl && ctx.mapCred[pl.credCpf]; return { codigo, regs, pl, cred, cat: pl && ctx.mapCat[pl.categoriaId] }; })
+    .sort((a, b) => ((a.cat && a.cat.nome) || "").localeCompare((b.cat && b.cat.nome) || "") || ((a.cred && a.cred.nome) || "").localeCompare((b.cred && b.cred.nome) || ""));
+  const abertos = ctx.chamados.filter(c => c.status !== "resolvido");
+  const pend = ctx.credenciados.filter(c => c.status === "pendente");
+  const negados = ctx.registros.filter(r => r.dia === hoje && r.resultado !== "ok").sort((a, b) => b.em - a.em);
+  const esp = espacosAcesso(ctx);
+  return <>
+    <div className="kpis">
+      <div className="kpi" style={{ "--c": "#2563eb" }} onClick={() => ir("balcao")}><span>Credenciados hoje</span><b>{emitidas.length}</b></div>
+      <div className="kpi" style={{ "--c": "#16a34a" }}><span>Presentes agora</span><b>{listaPres.length}</b></div>
+      <div className="kpi" style={{ "--c": abertos.length ? "#dc2626" : "#94a3b8" }} onClick={() => ir("chamados")}><span>Chamados abertos</span><b>{abertos.length}</b></div>
+      <div className="kpi" style={{ "--c": "#d97706" }} onClick={() => ir("credenciados")}><span>Cadastros pendentes</span><b>{pend.length}</b></div>
+      <div className="kpi" style={{ "--c": "#111" }}><span>Negados hoje</span><b>{negados.length}</b></div>
+    </div>
+    {abertos.length > 0 && <div className="card alertcard" style={{ marginBottom: 18 }} onClick={() => ir("chamados")}>
+      <Icon n="alert" s={22} /><div className="grow"><b>{abertos.length} chamado{abertos.length > 1 ? "s" : ""} em aberto</b><div className="small">{abertos.slice(0, 3).map(c => `${(ctx.mapL[c.localId] || {}).nome || "Portaria"}: ${c.tipo === "averiguacao" ? "averiguação" : "ajuda"}`).join(" · ")}</div></div><Icon n="right" />
+    </div>}
+    <div className="g2">
+      <div className="card">
+        <div className="ch"><h3>Lotação dos espaços</h3></div>
+        {esp.length === 0 && <div className="empty small">Nenhum espaço com controle de acesso. Configure em "Categorias e espaços".</div>}
+        {esp.map(l => { const n = (ctx.situacao.dentro[l.id] || []).length; const lot = +l.lotacao || 0; const pct = lot ? Math.min(100, n / lot * 100) : 0; const ch = abertos.filter(c => c.localId === l.id).length; return (
+          <div key={l.id} className="lotrow" onClick={() => ctx.verNoMapa(l.id)}>
+            <div className="row"><b className="grow ell">{l.nome}</b>{ch > 0 && <span className="chip" style={{ background: "#dc2626" }}>{ch} chamado{ch > 1 ? "s" : ""}</span>}<span className="num">{n}{lot ? `/${lot}` : ""}</span></div>
+            {lot > 0 && <div className="bar"><i style={{ width: pct + "%", background: pct >= 100 ? "#dc2626" : pct >= 80 ? "#d97706" : "#16a34a" }} /></div>}
+          </div>); })}
+      </div>
+      <div className="card">
+        <div className="ch"><h3>Por categoria hoje</h3></div>
+        {ctx.categorias.length === 0 && <div className="empty small">Nenhuma categoria criada.</div>}
+        {ctx.categorias.map(c => { const e = emitidas.filter(p => p.categoriaId === c.id).length; const pr = listaPres.filter(x => x.cat && x.cat.id === c.id).length; return (
+          <div key={c.id} className="lotrow"><div className="row"><span className="dotc" style={{ background: c.cor }} /><b className="grow">{c.nome}</b><span className="small muted">{pr} dentro</span><span className="num">{e}{c.cota ? `/${c.cota}` : ""}</span></div>
+            {c.cota > 0 && <div className="bar"><i style={{ width: Math.min(100, e / c.cota * 100) + "%", background: c.cor }} /></div>}</div>); })}
+      </div>
+    </div>
+    <div className="g2" style={{ marginTop: 18 }}>
+      <div className="card">
+        <div className="ch"><h3>Quem está dentro</h3><span className="small muted">{listaPres.length}</span></div>
+        <div className="list">
+          {listaPres.length === 0 && <div className="empty small">Ninguém dentro no momento.</div>}
+          {listaPres.slice(0, qtd).map(x => <div key={x.codigo} className="lrow" style={{ cursor: "default" }}>
+            <span className="dotc" style={{ background: x.cat ? x.cat.cor : "#999" }} />
+            <div className="grow" style={{ minWidth: 0 }}><div className="ell" style={{ fontWeight: 600 }}>{x.cred ? x.cred.nome : x.codigo}</div><div className="small muted ell">{[x.cat && x.cat.nome, x.cred && x.cred.entidade].filter(Boolean).join(" · ")}</div></div>
+            <span className="small muted" style={{ textAlign: "right" }}>{x.regs.map(r => (ctx.mapL[r.localId] || {}).nome).filter(Boolean).join(", ")}</span>
+          </div>)}
+        </div>
+        <VerMais total={listaPres.length} mostrando={qtd} onMais={() => setQtd(qtd + 10)} />
+      </div>
+      <div className="card">
+        <div className="ch"><h3>Negados e alertas de hoje</h3></div>
+        <div className="list">
+          {negados.length === 0 && <div className="empty small">Nenhum acesso negado hoje.</div>}
+          {negados.slice(0, qtdR).map(r => <div key={r.id} className="lrow" style={{ cursor: "default" }}>
+            <span className="small" style={{ width: 42 }}>{hhmm(r.em)}</span>
+            <div className="grow" style={{ minWidth: 0 }}><div className="ell" style={{ fontWeight: 600 }}>{r.nome || r.codigo || "Desconhecido"}</div><div className="small muted">{(ctx.mapL[r.localId] || {}).nome} · {r.motivo}</div></div>
+          </div>)}
+        </div>
+        <VerMais total={negados.length} mostrando={qtdR} onMais={() => setQtdR(qtdR + 8)} />
+      </div>
+    </div>
+  </>;
+}
+
+/* ---------------------------- Balcão de credenciamento ---------------------------- */
+function Balcao({ ctx }) {
+  const [busca, setBusca] = useState(""); const [cpfSel, setCpfSel] = useState(null); const [qtd, setQtd] = useState(6);
+  const [msg, setMsg] = useState(null); const [novo, setNovo] = useState(null); const [subst, setSubst] = useState(false); const [busy, setBusy] = useState(false);
+  const pode = useAntiRepeticao(5000);
+  const cred = cpfSel ? ctx.mapCred[cpfSel] : null;
+  const cat = cred ? ctx.mapCat[cred.categoriaId] : null;
+  const hoje = hojeISO();
+  const jaHoje = cred ? ctx.pulseirasHoje.filter(p => p.credCpf === cred.cpf && p.status === "ativa") : [];
+  const usadosCat = cat ? ctx.pulseirasHoje.filter(p => p.categoriaId === cat.id && (p.status === "ativa" || p.status === "encerrada")).length : 0;
+  const cotaCheia = cat && cat.cota > 0 && usadosCat >= cat.cota;
+  const podeAprovar = ctx.gestor || (cat && cat.aprovacaoAuto);
+  const pronto = cred && cred.status === "aprovado" && cat && !cotaCheia && (!jaHoje.length || subst);
+  const res = busca.trim().length >= 2 ? ctx.credenciados.filter(c => normal(c.nome + " " + c.cpf + " " + (c.entidade || "")).includes(normal(busca.trim())) || (soDig(busca).length >= 3 && c.cpf.includes(soDig(busca)))).sort((a, b) => a.nome.localeCompare(b.nome)) : [];
+  function selecionar(cpf) { setCpfSel(cpf); setBusca(""); setSubst(false); setMsg(null); }
+  async function aoLer(txt, origem) {
+    if (!pode(txt, origem)) return;
+    const q = lerQR(txt);
+    if (!q) { bip("no"); return setMsg({ t: "no", m: "QR code não reconhecido" }); }
+    if (q.tipo === "cadastro") { const c = ctx.credenciados.find(x => x.token === q.token); if (!c) { bip("no"); return setMsg({ t: "no", m: "Cadastro não encontrado" }); } bip("ok"); return selecionar(c.cpf); }
+    if (q.tipo === "cpf") { if (ctx.mapCred[q.cpf]) { bip("ok"); return selecionar(q.cpf); } bip("warn"); return setMsg({ t: "warn", m: "CPF sem cadastro. Use Cadastro rápido." }); }
+    if (q.tipo === "pulseira") return vincular(q.codigo);
+  }
+  async function vincular(codigo) {
+    const pl = await buscarPulseira(ctx, codigo);
+    if (!cred) { // sem pessoa selecionada: mostra de quem é a pulseira
+      if (!pl) { bip("no"); return setMsg({ t: "no", m: `Pulseira ${codigo} não existe no sistema` }); }
+      if (pl.status === "branco") { bip("warn"); return setMsg({ t: "warn", m: `Pulseira ${codigo} está em branco. Selecione a pessoa antes de bipar.` }); }
+      const c = ctx.mapCred[pl.credCpf]; bip("warn");
+      return setMsg({ t: "warn", m: `Pulseira ${codigo}: ${c ? c.nome : "sem dono"} · ${pl.status === "ativa" ? "ativa" : pl.status} · ${fmt(pl.dia)}` });
+    }
+    if (!pronto) { bip("no"); return setMsg({ t: "no", m: "Resolva o aviso acima antes de bipar a pulseira." }); }
+    if (!pl) { bip("no"); return setMsg({ t: "no", m: `Pulseira ${codigo} não existe no sistema. Use uma pulseira impressa por este app.` }); }
+    if (pl.status !== "branco") { bip("no"); return setMsg({ t: "no", m: `Pulseira ${codigo} já foi usada (${pl.status}). Pegue outra.` }); }
+    if (pl.categoriaId && pl.categoriaId !== cat.id) { bip("no"); return setMsg({ t: "no", m: `Pulseira de outra cor (${(ctx.mapCat[pl.categoriaId] || {}).nome || "outra categoria"}). Pegue uma de ${cat.nome}.` }); }
+    await emitir(codigo, false);
+  }
+  async function emitir(codigo, imprimir) {
+    setBusy(true);
+    try {
+      const agora = Date.now();
+      for (const p of (subst ? jaHoje : [])) await ctx.store.save("pulseiras", p.codigo, { status: "bloqueada", motivoBloqueio: "substituída", bloqueadaEm: agora });
+      const dados = { codigo, status: "ativa", credCpf: cred.cpf, nome: cred.nome, categoriaId: cat.id, dia: hoje, emitidaEm: agora, emitidaPor: ctx.meuId };
+      if (imprimir) dados.criadaEm = agora;
+      await ctx.store.save("pulseiras", codigo, dados);
+      bip("ok"); ctx.notificar(`Pulseira ${codigo} entregue para ${cred.nome}`);
+      if (imprimir) ctx.imprimir(htmlPulseiras(ctx, [{ ...dados }], "tira"));
+      setMsg({ t: "ok", m: `${cred.nome} credenciado com a pulseira ${codigo}` }); setCpfSel(null);
+    } catch (e) { bip("no"); setMsg({ t: "no", m: traduzErro(e) }); }
+    setBusy(false);
+  }
+  async function aprovar() { try { await ctx.store.save("credenciados", cred.cpf, { status: "aprovado", aprovadoEm: Date.now(), aprovadoPor: ctx.meuId }); ctx.notificar("Cadastro aprovado"); } catch (e) { ctx.notificar(traduzErro(e)); } }
+
+  return <div className="g2 balcao">
+    <div className="stack">
+      <div className="card">
+        <div className="ch"><h3>1. Encontre a pessoa</h3><div className="grow" /><button className="btn sm" onClick={() => setNovo({})}><Icon n="plus" s={14} />Cadastro rápido</button></div>
+        <input className="inp" value={busca} onChange={e => { setBusca(e.target.value); setQtd(6); }} placeholder="Nome, CPF ou clube/órgão" autoFocus />
+        {res.length > 0 && <div className="list" style={{ marginTop: 10 }}>
+          {res.slice(0, qtd).map(c => <div key={c.cpf} className="lrow" onClick={() => selecionar(c.cpf)}>
+            <div className="grow" style={{ minWidth: 0 }}><div className="ell" style={{ fontWeight: 600 }}>{c.nome}</div><div className="small muted ell">{fmtCPF(c.cpf)}{c.entidade ? " · " + c.entidade : ""}</div></div>
+            <CatChip c={ctx.mapCat[c.categoriaId]} /></div>)}
+        </div>}
+        <VerMais total={res.length} mostrando={qtd} onMais={() => setQtd(qtd + 6)} />
+        {busca.trim().length >= 2 && res.length === 0 && <div className="small muted" style={{ marginTop: 10 }}>Ninguém encontrado. Use <b>Cadastro rápido</b>.</div>}
+        <div className="small muted" style={{ marginTop: 10 }}>Ou leia com a câmera o QR que a pessoa recebeu no pré-cadastro.</div>
+      </div>
+      <Camera compacta onTexto={aoLer} rotulo="Leia o QR do pré-cadastro (celular da pessoa) ou a pulseira" />
+      <CampoCodigo onCodigo={aoLer} placeholder="Código da pulseira ou CPF" />
+    </div>
+    <div className="stack">
+      {msg && <div className={"res " + msg.t}><div className="grow"><b>{msg.m}</b></div><button className="ib" onClick={() => setMsg(null)}><Icon n="x" s={13} /></button></div>}
+      {!cred && <div className="card empty">Selecione uma pessoa para credenciar.<div className="small" style={{ marginTop: 8 }}>Credenciados hoje: <b>{ctx.pulseirasHoje.filter(p => p.status !== "branco").length}</b></div></div>}
+      {cred && <div className="card">
+        <div className="row" style={{ alignItems: "flex-start" }}>
+          <div className="grow"><div style={{ fontSize: 20, fontWeight: 800 }}>{cred.nome}</div>
+            <div className="small muted">{fmtCPF(cred.cpf)}{cred.telefone ? " · " + cred.telefone : ""}</div>
+            {(cred.entidade || cred.cargo) && <div style={{ marginTop: 4, fontWeight: 600 }}>{[cred.cargo, cred.entidade].filter(Boolean).join(" · ")}</div>}
+          </div>
+          <button className="ib" title="Editar cadastro" onClick={() => setNovo(cred)}><Icon n="edit" s={14} /></button>
+          <button className="ib" title="Fechar" onClick={() => setCpfSel(null)}><Icon n="x" s={14} /></button>
+        </div>
+        <div className="row wrap" style={{ gap: 6, marginTop: 10 }}><CatChip c={cat} /><CredStatus s={cred.status} />{cred.origem === "link" && <span className="chip" style={{ background: "#64748b" }}>Pré-cadastro</span>}</div>
+        {cat && <div className="small" style={{ marginTop: 8 }}>Acessa: <b>{(cat.espacos || []).map(id => (ctx.mapL[id] || {}).nome).filter(Boolean).join(", ") || "nenhum espaço"}</b></div>}
+        <div className="avisos">
+          {!cat && <div className="aviso no">Defina a categoria desta pessoa (botão de editar).</div>}
+          {cred.status === "pendente" && (podeAprovar ? <div className="aviso warn"><span className="grow">Cadastro aguardando aprovação.</span><button className="btn sm pri" onClick={aprovar}>Aprovar agora</button></div>
+            : <div className="aviso warn">Cadastro aguardando aprovação de um gestor.</div>)}
+          {cred.status === "recusado" && <div className="aviso no">Cadastro recusado. Não entregue pulseira.</div>}
+          {cotaCheia && <div className="aviso no">Cota de {cat.nome} esgotada hoje ({usadosCat}/{cat.cota}).</div>}
+          {jaHoje.length > 0 && <div className="aviso warn"><span className="grow">Já credenciado hoje às {hhmm(jaHoje[0].emitidaEm)} (pulseira {jaHoje[0].codigo}).</span>
+            <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={subst} onChange={e => setSubst(e.target.checked)} />Entregar outra e bloquear a anterior</label></div>}
+        </div>
+        {pronto && <div className="passo2">
+          <div className="big2">2. Bipe a pulseira em branco{cat ? ` (${cat.nome})` : ""}</div>
+          <div className="small muted">Leia o QR da pulseira com a câmera ao lado, com o leitor USB ou digite o código.</div>
+          <button className="btn sm" style={{ marginTop: 10 }} disabled={busy} onClick={() => emitir(novoCodigo(), true)}><Icon n="print" s={14} />Sem pulseira impressa? Gerar e imprimir agora</button>
+        </div>}
+      </div>}
+    </div>
+    {novo && <CredModal ctx={ctx} inicial={novo} onClose={() => setNovo(null)} onSalvo={cpf => { setNovo(null); setCpfSel(cpf); }} />}
+  </div>;
+}
+
+function CredModal({ ctx, inicial, onClose, onSalvo }) {
+  const editando = !!inicial.cpf;
+  const [f, setF] = useState({ nome: "", cpf: "", telefone: "", email: "", entidade: "", cargo: "", categoriaId: ctx.categorias[0]?.id || "", obs: "", ...inicial, cpf: inicial.cpf ? fmtCPF(inicial.cpf) : "" });
+  const [erro, setErro] = useState(""); const set = (k, v) => setF(x => ({ ...x, [k]: v }));
+  async function salvar() {
+    const cpf = soDig(f.cpf);
+    if (f.nome.trim().split(/\s+/).length < 2) return setErro("Informe nome e sobrenome.");
+    if (!cpfValido(cpf)) return setErro("CPF inválido.");
+    if (!f.categoriaId) return setErro("Escolha a categoria.");
+    if (!editando && ctx.mapCred[cpf]) return setErro(`Este CPF já está cadastrado (${ctx.mapCred[cpf].nome}).`);
+    const d = { cpf, nome: f.nome.trim(), telefone: f.telefone.trim(), email: f.email.trim().toLowerCase(), entidade: f.entidade.trim(), cargo: f.cargo.trim(), categoriaId: f.categoriaId, obs: f.obs || "", atualizadoEm: Date.now() };
+    if (!editando) Object.assign(d, { status: "aprovado", origem: "balcao", token: tokenNovo(), criadoEm: Date.now(), criadoPor: ctx.meuId });
+    try { await ctx.store.save("credenciados", cpf, d); ctx.notificar(editando ? "Cadastro atualizado" : "Cadastro criado"); onSalvo && onSalvo(cpf); } catch (e) { setErro(traduzErro(e)); }
+  }
+  return <Modal sm titulo={editando ? "Editar cadastro" : "Cadastro rápido"} onClose={onClose}
+    rodape={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn pri" onClick={salvar}>Salvar</button></>}>
+    {erro && <div className="err">{erro}</div>}
+    <div className="fld"><label>Nome completo</label><input autoFocus value={f.nome} onChange={e => set("nome", e.target.value)} /></div>
+    <div className="row" style={{ gap: 12 }}>
+      <div className="fld grow"><label>CPF</label><input value={f.cpf} disabled={editando} inputMode="numeric" onChange={e => set("cpf", mascCPF(e.target.value))} /></div>
+      <div className="fld grow"><label>Telefone</label><input value={f.telefone} inputMode="tel" onChange={e => set("telefone", mascTel(e.target.value))} /></div>
+    </div>
+    <div className="fld"><label>E-mail</label><input type="email" value={f.email} onChange={e => set("email", e.target.value)} /></div>
+    <div className="row" style={{ gap: 12 }}>
+      <div className="fld grow"><label>Clube, empresa ou órgão</label><input value={f.entidade} onChange={e => set("entidade", e.target.value)} placeholder="Ex.: Santos FC, Prefeitura" /></div>
+      <div className="fld grow"><label>Cargo / função</label><input value={f.cargo} onChange={e => set("cargo", e.target.value)} placeholder="Ex.: Olheiro, Secretário" /></div>
+    </div>
+    <div className="fld"><label>Categoria</label><select value={f.categoriaId} onChange={e => set("categoriaId", e.target.value)}>{ctx.categorias.length === 0 && <option value="">Crie as categorias primeiro</option>}{ctx.categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></div>
+    {editando && ctx.gestor && <div className="fld"><label>Situação</label><select value={f.status} onChange={e => set("status", e.target.value)}>{Object.entries(STATUS_CRED).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select></div>}
+    <div className="fld"><label>Observações</label><textarea value={f.obs || ""} onChange={e => set("obs", e.target.value)} style={{ minHeight: 60 }} /></div>
+  </Modal>;
+}
+
+/* ---------------------------- Portaria ---------------------------- */
+function Portaria({ ctx }) {
+  const esp = espacosAcesso(ctx);
+  const [localId, setLocalId] = useState(() => { try { return localStorage.getItem("cp_local") || ""; } catch (e) { return ""; } });
+  const [modo, setModo] = useState("entrada"); const [res, setRes] = useState(null); const [flash, setFlash] = useState(null); const tFlash = useRef();
+  const local = ctx.mapL[localId] && ctx.mapL[localId].acesso ? ctx.mapL[localId] : esp[0];
+  useEffect(() => { if (ctx.portariaLocal) { setLocalId(ctx.portariaLocal); ctx.setPortariaLocal(null); } }, [ctx.portariaLocal]);
+  useEffect(() => { try { local && localStorage.setItem("cp_local", local.id); } catch (e) {} }, [local && local.id]);
+  const pode = useAntiRepeticao(6000);
+  const estado = useRef(); estado.current = { ctx, local, modo };
+  async function aoLer(txt, origem) {
+    if (!pode(txt, origem)) return;
+    const { ctx, local, modo } = estado.current; if (!local) return;
+    const q = lerQR(txt); const agora = Date.now();
+    let r;
+    if (!q || q.tipo !== "pulseira") r = { resultado: "no", motivo: q && q.tipo === "cadastro" ? "Este é o QR do pré-cadastro. A pessoa precisa passar no credenciamento para pegar a pulseira." : "QR code não é de uma pulseira deste sistema" };
+    else { const pl = await buscarPulseira(ctx, q.codigo); r = avaliarAcesso(ctx, pl, local, modo); }
+    const codigo = q && q.codigo || "";
+    const reg = { em: agora, dia: hojeISO(), codigo, cpf: r.cred ? r.cred.cpf : (r.pl && r.pl.credCpf) || "", nome: r.cred ? r.cred.nome : (r.pl && r.pl.nome) || "", categoriaId: r.pl ? r.pl.categoriaId || "" : "",
+      localId: local.id, modo, resultado: r.resultado, motivo: r.motivo, origem, por: ctx.meuId };
+    const id = uid();
+    try {
+      await ctx.store.save("registros", id, reg);
+      if (modo === "encerrar" && r.resultado === "ok" && r.pl) await ctx.store.save("pulseiras", r.pl.codigo, { status: "encerrada", encerradaEm: agora });
+    } catch (e) { ctx.notificar(traduzErro(e)); }
+    const tudo = { ...r, reg: { ...reg, id } };
+    setRes(tudo); setFlash(tudo); bip(r.resultado === "ok" ? "ok" : r.resultado === "no" ? "no" : "warn");
+    clearTimeout(tFlash.current); tFlash.current = setTimeout(() => setFlash(null), r.resultado === "ok" ? 2600 : 6000);
+  }
+  function chamar(tipo, extra) {
+    ctx.store.save("chamados", uid(), { em: Date.now(), dia: hojeISO(), localId: local.id, tipo, status: "aberto", por: ctx.meuId, porNome: ctx.eu ? ctx.eu.nome : "", ...extra })
+      .then(() => ctx.notificar(tipo === "averiguacao" ? "Supervisor chamado para averiguar" : "Pedido de ajuda enviado")).catch(e => ctx.notificar(traduzErro(e)));
+  }
+  if (!esp.length) return <div className="card empty">Nenhum espaço com controle de acesso ainda.<br />{ctx.gestor ? <>Abra <b>Categorias e espaços</b> e marque quais locais do mapa têm portaria.</> : "Peça a um gestor para configurar os espaços."}</div>;
+  const n = (ctx.situacao.dentro[local.id] || []).length; const lot = +local.lotacao || 0;
+  const titulos = { ok: modo === "entrada" ? "LIBERADO" : modo === "saida" ? "SAÍDA OK" : "ENCERRADA", no: "NEGADO", warn: "ATENÇÃO", cheio: "LOTADO" };
+  const recentes = ctx.registros.filter(r => r.localId === local.id && r.dia === hojeISO()).sort((a, b) => b.em - a.em).slice(0, 6);
+  const abertoAqui = ctx.chamados.filter(c => c.localId === local.id && c.status !== "resolvido");
+  const info = x => x ? [x.cat && x.cat.nome, x.cred && x.cred.entidade].filter(Boolean).join(" · ") : "";
+  return <div className="g2">
+    <div className="stack">
+      <div className="card">
+        <div className="ch"><h3>Espaço</h3><div className="grow" /><span className={"lotbig" + (lot && n >= lot ? " cheio" : "")}>{n}{lot ? `/${lot}` : ""} dentro</span></div>
+        <div className="seg" style={{ marginBottom: 12 }}>{esp.map(l => <button key={l.id} className={l.id === local.id ? "on" : ""} onClick={() => setLocalId(l.id)}>{l.nome}</button>)}</div>
+        <div className="seg">
+          <button className={modo === "entrada" ? "on" : ""} onClick={() => setModo("entrada")}><Icon n="right" s={15} />Entrada</button>
+          <button className={modo === "saida" ? "on" : ""} onClick={() => setModo("saida")}><Icon n="left" s={15} />Saída</button>
+          <button className={modo === "encerrar" ? "on" : ""} onClick={() => setModo("encerrar")}><Icon n="x" s={15} />Saída final (rasgar)</button>
+        </div>
+        {modo === "encerrar" && <div className="small muted" style={{ marginTop: 8 }}>A pulseira lida aqui perde a validade na hora. Depois de ler, rasgue.</div>}
+      </div>
+      <Camera onTexto={aoLer} overlay={flash && <div className={"flash " + flash.resultado} onClick={() => setFlash(null)}>
+        <div className="fbig">{titulos[flash.resultado]}</div>
+        <div className="fnome">{flash.cred ? flash.cred.nome : flash.reg.nome || (flash.reg.codigo ? "Pulseira " + flash.reg.codigo : "Não reconhecida")}</div>
+        {info(flash) && <div className="ffun">{info(flash)}</div>}
+        <div className="fmot">{flash.motivo}</div>
+        {flash.resultado !== "ok" && <button className="btn sm" onClick={e => { e.stopPropagation(); chamar("averiguacao", { codigo: flash.reg.codigo, nome: flash.reg.nome, motivo: flash.motivo, registroId: flash.reg.id, modo: flash.reg.modo }); setFlash(null); }}><Icon n="alert" s={14} />Chamar supervisor</button>}
+      </div>} />
+      <CampoCodigo onCodigo={aoLer} placeholder="Ou digite o código da pulseira" />
+      <div className="card" style={{ padding: 14 }}>
+        <div className="row wrap"><span className="small muted grow">Leitor USB ou Bluetooth também funciona com esta tela aberta.</span>
+          <button className="btn" onClick={() => chamar("ajuda", {})}><Icon n="alert" s={15} />Pedir ajuda neste portão</button></div>
+        {abertoAqui.length > 0 && <div className="small" style={{ marginTop: 10, color: "#dc2626", fontWeight: 700 }}>{abertoAqui.length} chamado{abertoAqui.length > 1 ? "s" : ""} em aberto aqui{abertoAqui.some(c => c.status === "indo") ? ": supervisor a caminho" : ", aguardando o supervisor"}.</div>}
+      </div>
+    </div>
+    <div className="stack">
+      {res ? <div className={"res " + res.resultado}><div className="grow">
+        <div className="big">{titulos[res.resultado]}</div>
+        <div className="nome">{res.cred ? res.cred.nome : res.reg.nome || res.reg.codigo || "Não reconhecida"}</div>
+        {info(res) && <div className="small" style={{ fontWeight: 600 }}>{info(res)}</div>}
+        {res.cred && <div className="small muted">{cpfOculto(res.cred.cpf)}</div>}
+        <div style={{ marginTop: 6 }}>{res.motivo}</div>
+      </div></div> : <div className="card empty">Aguardando leitura...</div>}
+      <div className="card">
+        <div className="ch"><h3>Últimas leituras aqui</h3></div>
+        <div className="list">{recentes.length === 0 && <div className="empty small">Nenhuma leitura hoje.</div>}
+          {recentes.map(r => <div key={r.id} className="lrow" style={{ cursor: "default" }}><span className={"pt " + r.resultado} /><span className="small" style={{ width: 42 }}>{hhmm(r.em)}</span>
+            <div className="grow" style={{ minWidth: 0 }}><div className="ell" style={{ fontWeight: 600 }}>{r.nome || r.codigo || "Desconhecido"}</div><div className="small muted ell">{r.modo === "entrada" ? "Entrada" : r.modo === "saida" ? "Saída" : "Saída final"} · {r.motivo}</div></div></div>)}</div>
+      </div>
+    </div>
+  </div>;
+}
+
+/* ---------------------------- Chamados ---------------------------- */
+function Chamados({ ctx }) {
+  const [ver, setVer] = useState("abertos"); const [qtd, setQtd] = useState(10);
+  const lista = ctx.chamados.filter(c => ver === "abertos" ? c.status !== "resolvido" : c.status === "resolvido").sort((a, b) => b.em - a.em);
+  const salvar = (c, d, m) => ctx.store.save("chamados", c.id, { ...d, atualizadoEm: Date.now() }).then(() => m && ctx.notificar(m)).catch(e => ctx.notificar(traduzErro(e)));
+  async function liberar(c) {
+    try {
+      await ctx.store.save("registros", uid(), { em: Date.now(), dia: hojeISO(), codigo: c.codigo || "", nome: c.nome || "", categoriaId: "", localId: c.localId, modo: c.modo || "entrada", resultado: "ok", motivo: "Liberado pelo supervisor após averiguação", origem: "supervisor", por: ctx.meuId });
+      await salvar(c, { status: "resolvido", decisao: "liberado", resolvidoPor: ctx.meuId, resolvidoEm: Date.now() }, "Entrada liberada");
+    } catch (e) { ctx.notificar(traduzErro(e)); }
+  }
+  const quem = id => (ctx.mapM[id] || {}).nome || "";
+  return <>
+    <div className="filters">
+      <div className="seg"><button className={ver === "abertos" ? "on" : ""} onClick={() => setVer("abertos")}>Em aberto</button><button className={ver === "resolvidos" ? "on" : ""} onClick={() => setVer("resolvidos")}>Resolvidos hoje</button></div>
+    </div>
+    <div className="stack">
+      {lista.length === 0 && <div className="card empty">{ver === "abertos" ? "Nenhum portão pedindo ajuda agora." : "Nenhum chamado resolvido hoje."}</div>}
+      {lista.slice(0, qtd).map(c => { const l = ctx.mapL[c.localId]; return (
+        <div key={c.id} className={"card chamado " + c.status}>
+          <div className="row" style={{ alignItems: "flex-start" }}>
+            <Icon n="alert" s={22} />
+            <div className="grow">
+              <div style={{ fontWeight: 800, fontSize: 16 }}>{l ? l.nome : "Portaria"} · {c.tipo === "averiguacao" ? "Averiguação" : "Pedido de ajuda"}</div>
+              <div className="small muted">{hhmm(c.em)} · chamado por {c.porNome || quem(c.por) || "portaria"}{c.status === "indo" ? ` · ${quem(c.atendidoPor) || "supervisor"} a caminho` : ""}{c.decisao ? ` · ${c.decisao === "liberado" ? "entrada liberada" : "mantido negado"}` : ""}</div>
+              {c.nome && <div style={{ marginTop: 6 }}><b>{c.nome}</b>{c.codigo ? ` · pulseira ${c.codigo}` : ""}</div>}
+              {c.motivo && <div className="small" style={{ marginTop: 2 }}>{c.motivo}</div>}
+            </div>
+          </div>
+          {c.status !== "resolvido" && <div className="row wrap" style={{ gap: 8, marginTop: 12 }}>
+            {c.status === "aberto" && <button className="btn sm pri" onClick={() => salvar(c, { status: "indo", atendidoPor: ctx.meuId }, "Portão avisado que você está indo")}>Estou indo</button>}
+            {c.tipo === "averiguacao" && ctx.gestor && <><button className="btn sm" onClick={() => liberar(c)}>Liberar entrada</button><button className="btn sm danger" onClick={() => salvar(c, { status: "resolvido", decisao: "negado", resolvidoPor: ctx.meuId, resolvidoEm: Date.now() }, "Mantido negado")}>Manter negado</button></>}
+            {c.tipo !== "averiguacao" && <button className="btn sm" onClick={() => salvar(c, { status: "resolvido", resolvidoPor: ctx.meuId, resolvidoEm: Date.now() }, "Chamado resolvido")}>Resolvido</button>}
+            {l && <button className="btn sm" onClick={() => ctx.verNoMapa(l.id)}><Icon n="pin" s={14} />Ver no mapa</button>}
+          </div>}
+        </div>); })}
+      <VerMais total={lista.length} mostrando={qtd} onMais={() => setQtd(qtd + 10)} />
+    </div>
+  </>;
+}
+
+/* ---------------------------- Cadastros (gestor) ---------------------------- */
+function Credenciados({ ctx }) {
+  const [busca, setBusca] = useState(""); const [st, setSt] = useState(""); const [cat, setCat] = useState(""); const [qtd, setQtd] = useState(20); const [edit, setEdit] = useState(null);
+  const pub = ctx.publico || {};
+  const link = linkCadastro(ctx.session.demo ? "demo" : ctx.session.orgId);
+  const lista = ctx.credenciados.filter(c => (!st || c.status === st) && (!cat || c.categoriaId === cat) && (!busca || normal(c.nome + " " + c.cpf + " " + (c.entidade || "") + " " + (c.email || "")).includes(normal(busca))))
+    .sort((a, b) => (a.status === "pendente" ? 0 : 1) - (b.status === "pendente" ? 0 : 1) || (b.criadoEm || 0) - (a.criadoEm || 0));
+  const mudar = (c, status) => ctx.store.save("credenciados", c.cpf, { status, aprovadoEm: Date.now(), aprovadoPor: ctx.meuId }).then(() => ctx.notificar(status === "aprovado" ? "Aprovado" : "Recusado")).catch(e => ctx.notificar(traduzErro(e)));
+  function exportar() {
+    const presentes = new Set(ctx.registros.filter(r => r.resultado === "ok").map(r => r.cpf));
+    const linhas = [["Nome", "CPF", "Telefone", "E-mail", "Clube/órgão", "Cargo", "Categoria", "Situação", "Origem", "Cadastrado em", "Entrou hoje"]]
+      .concat(lista.map(c => [c.nome, fmtCPF(c.cpf), c.telefone, c.email, c.entidade, c.cargo, (ctx.mapCat[c.categoriaId] || {}).nome, (STATUS_CRED[c.status] || [""])[0], c.origem === "link" ? "Pré-cadastro" : "Balcão", c.criadoEm ? new Date(c.criadoEm).toLocaleString("pt-BR") : "", presentes.has(c.cpf) ? "Sim" : "Não"]));
+    const csv = "﻿" + linhas.map(l => l.map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(";")).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `credenciados_${hojeISO()}.csv`; a.click();
+  }
+  async function alternar() { try { await sincronizarPublico(ctx, { aberto: !pub.aberto }); ctx.notificar(!pub.aberto ? "Pré-cadastro aberto" : "Pré-cadastro fechado"); } catch (e) { ctx.notificar(traduzErro(e)); } }
+  return <>
+    <div className="card" style={{ marginBottom: 18 }}>
+      <div className="ch"><h3>Link de pré-cadastro</h3><div className="grow" /><span className="chip" style={{ background: pub.aberto ? "#16a34a" : "#64748b" }}>{pub.aberto ? "Aberto" : "Fechado"}</span></div>
+      <div className="row wrap" style={{ alignItems: "flex-start", gap: 16 }}>
+        <QRImg texto={link} s={110} />
+        <div className="grow" style={{ minWidth: 240 }}>
+          <div className="linkbox2">{link}</div>
+          <div className="row wrap" style={{ gap: 8, marginTop: 10 }}>
+            <button className="btn sm pri" onClick={() => { navigator.clipboard && navigator.clipboard.writeText(link); ctx.notificar("Link copiado"); }}>Copiar link</button>
+            <a className="btn sm" href={"https://wa.me/?text=" + encodeURIComponent(`Faça seu pré-cadastro para o credenciamento: ${link}`)} target="_blank" rel="noopener">Enviar no WhatsApp</a>
+            <button className="btn sm" onClick={() => ctx.imprimir(`<div class="cartaz"><h1>${esc(ctx.org.nome || CLUBE.nome)}</h1><h2>Credenciamento</h2>${svgQR(link, 300)}<p>Aponte a câmera do celular e faça seu pré-cadastro</p></div>`)}><Icon n="print" s={14} />Imprimir cartaz</button>
+            <button className="btn sm" onClick={alternar}>{pub.aberto ? "Fechar pré-cadastro" : "Abrir pré-cadastro"}</button>
+          </div>
+          <div className="small muted" style={{ marginTop: 8 }}>A pessoa preenche nome, CPF, telefone, e-mail, clube ou órgão e a categoria. O cadastro chega aqui como <b>Aguardando aprovação</b>. Categorias que aparecem no link: {ctx.categorias.filter(c => c.publica).map(c => c.nome).join(", ") || "nenhuma"}.</div>
+        </div>
+      </div>
+    </div>
+    <div className="filters">
+      <input placeholder="Buscar por nome, CPF, clube ou e-mail" value={busca} onChange={e => { setBusca(e.target.value); setQtd(20); }} />
+      <select value={st} onChange={e => setSt(e.target.value)}><option value="">Todas as situações</option>{Object.entries(STATUS_CRED).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select>
+      <select value={cat} onChange={e => setCat(e.target.value)}><option value="">Todas as categorias</option>{ctx.categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
+      <div className="grow" />
+      <button className="btn" onClick={exportar}><Icon n="down" s={15} />Exportar</button>
+      <button className="btn pri" onClick={() => setEdit({})}><Icon n="plus" s={15} />Novo cadastro</button>
+    </div>
+    <div className="list">
+      {lista.length === 0 && <div className="empty">{ctx.credenciados.length ? "Ninguém encontrado." : "Nenhum cadastro ainda. Divulgue o link de pré-cadastro."}</div>}
+      {lista.slice(0, qtd).map(c => <div key={c.cpf} className="lrow" onClick={() => setEdit(c)}>
+        <span className="dotc" style={{ background: (ctx.mapCat[c.categoriaId] || {}).cor || "#999" }} />
+        <div className="grow" style={{ minWidth: 0 }}><div className="ell" style={{ fontWeight: 600 }}>{c.nome}</div><div className="small muted ell">{fmtCPF(c.cpf)} · {[c.cargo, c.entidade].filter(Boolean).join(" · ") || "sem clube/órgão"}</div></div>
+        <span className="hide-m"><CatChip c={ctx.mapCat[c.categoriaId]} /></span>
+        {c.status === "pendente" ? <span className="row" style={{ gap: 6 }} onClick={e => e.stopPropagation()}><button className="btn sm pri" onClick={() => mudar(c, "aprovado")}>Aprovar</button><button className="btn sm danger" onClick={() => mudar(c, "recusado")}>Recusar</button></span> : <CredStatus s={c.status} />}
+      </div>)}
+    </div>
+    <VerMais total={lista.length} mostrando={qtd} onMais={() => setQtd(qtd + 20)} />
+    {edit && <CredModal ctx={ctx} inicial={edit} onClose={() => setEdit(null)} onSalvo={() => setEdit(null)} />}
+  </>;
+}
+async function sincronizarPublico(ctx, extra) {
+  const cats = ctx.categorias.filter(c => c.publica);
+  await ctx.store.savePublico({ nome: ctx.org.nome || CLUBE.nome, aberto: !!(ctx.publico && ctx.publico.aberto), ...extra,
+    categorias: cats.map(c => ({ id: c.id, nome: c.nome })), categoriaIds: cats.map(c => c.id), atualizadoEm: Date.now() });
+}
+
+/* ---------------------------- Pulseiras em branco (gestor) ---------------------------- */
+function htmlPulseiras(ctx, pls, formato) {
+  const ev = esc(ctx.org.nome || CLUBE.nome);
+  const itens = pls.map(pl => {
+    const cat = ctx.mapCat[pl.categoriaId]; const cor = cat ? cat.cor : "#111"; const qr = svgQR(PREFIXO_QR + pl.codigo, 100);
+    const nome = pl.nome ? esc(pl.nome) : ""; const cn = cat ? esc(cat.nome) : "Credencial";
+    return formato === "tira"
+      ? `<div class="pband"><div class="fecho"></div><div class="cor" style="background:${cor}"></div>${qr}<div class="tx"><div class="ev">${ev}</div><div class="nm">${cn}</div><div class="fn">${nome || "Uso único · válida só no dia da entrega"}</div><div class="cd">${pl.codigo}${pl.dia ? " · " + fmt(pl.dia) : ""}</div></div>${qr}<div class="cor" style="background:${cor}"></div><div class="fecho" style="border-right:0;border-left:0.3mm dashed #bbb"></div></div>`
+      : `<div class="pcard" style="border-left:4mm solid ${cor}">${qr}<div><div class="nm">${cn}</div><div class="fn">${nome || ev}</div><div class="cd">${pl.codigo}</div></div></div>`;
+  }).join("");
+  return formato === "tira" ? itens : `<div class="pgrid">${itens}</div>`;
+}
+function Pulseiras({ ctx }) {
+  const [todas, setTodas] = useState(null); const [n, setN] = useState(50); const [cat, setCat] = useState(""); const [formato, setFormato] = useState("tira"); const [busy, setBusy] = useState(false);
+  const [filtro, setFiltro] = useState("branco"); const [qtd, setQtd] = useState(20); const [busca, setBusca] = useState("");
+  useEffect(() => ctx.store.listen("pulseiras", setTodas), [ctx.store]);
+  if (!todas) return <div className="card empty">Carregando pulseiras...</div>;
+  const cont = { branco: 0, ativa: 0, encerrada: 0, bloqueada: 0 }; todas.forEach(p => cont[p.status] = (cont[p.status] || 0) + 1);
+  const lista = todas.filter(p => (!filtro || p.status === filtro) && (!busca || normal(p.codigo + " " + (p.nome || "")).includes(normal(busca)))).sort((a, b) => (b.emitidaEm || b.criadaEm || 0) - (a.emitidaEm || a.criadaEm || 0));
+  async function gerar() {
+    const q = Math.max(1, Math.min(1000, +n || 0)); setBusy(true);
+    try {
+      const ex = new Set(todas.map(p => p.codigo)); const lote = "lt_" + uid(); const agora = Date.now(); const novas = [];
+      for (let i = 0; i < q; i++) { const c = novoCodigo(ex); ex.add(c); novas.push({ id: c, codigo: c, status: "branco", categoriaId: cat, loteId: lote, criadaEm: agora + i }); }
+      await ctx.store.saveMany("pulseiras", novas);
+      ctx.notificar(`${q} pulseiras em branco geradas`); ctx.imprimir(htmlPulseiras(ctx, novas, formato));
+    } catch (e) { ctx.notificar(traduzErro(e)); }
+    setBusy(false);
+  }
+  const bloquear = p => ctx.store.save("pulseiras", p.codigo, { status: "bloqueada", motivoBloqueio: "bloqueada pelo gestor", bloqueadaEm: Date.now() }).then(() => ctx.notificar("Pulseira bloqueada"));
+  return <>
+    <div className="card" style={{ marginBottom: 18 }}>
+      <div className="ch"><h3>Gerar pulseiras em branco para imprimir</h3></div>
+      <div className="row wrap" style={{ gap: 12, alignItems: "flex-end" }}>
+        <div className="fld" style={{ margin: 0, width: 120 }}><label>Quantidade</label><input type="number" min="1" max="1000" value={n} onChange={e => setN(e.target.value)} /></div>
+        <div className="fld" style={{ margin: 0, minWidth: 200 }}><label>Cor / categoria</label><select value={cat} onChange={e => setCat(e.target.value)}><option value="">Neutra (qualquer categoria)</option>{ctx.categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></div>
+        <div className="fld" style={{ margin: 0, minWidth: 220 }}><label>Formato</label><select value={formato} onChange={e => setFormato(e.target.value)}><option value="tira">Tira de pulseira (25 x 254 mm)</option><option value="cartao">Etiquetas / cartões (3 por linha)</option></select></div>
+        <button className="btn pri" disabled={busy} onClick={gerar}><Icon n="print" s={15} />{busy ? "Gerando..." : "Gerar e imprimir"}</button>
+      </div>
+      <div className="small muted" style={{ marginTop: 10 }}>Cada pulseira sai com um QR único e ainda sem dono. No balcão, ela é ligada à pessoa e passa a valer só naquele dia. Pulseira com cor de categoria só pode ser entregue para aquela categoria.</div>
+    </div>
+    <div className="filters">
+      <div className="seg">{[["branco", "Em branco"], ["ativa", "Entregues"], ["encerrada", "Rasgadas"], ["bloqueada", "Bloqueadas"]].map(([k, l]) => <button key={k} className={filtro === k ? "on" : ""} onClick={() => { setFiltro(k); setQtd(20); }}>{l} ({cont[k] || 0})</button>)}</div>
+      <input placeholder="Código ou nome" value={busca} onChange={e => setBusca(e.target.value)} />
+      <div className="grow" />
+      {filtro === "branco" && lista.length > 0 && <button className="btn" onClick={() => ctx.imprimir(htmlPulseiras(ctx, lista, formato))}><Icon n="print" s={15} />Reimprimir em branco ({lista.length})</button>}
+    </div>
+    <div className="list">
+      {lista.length === 0 && <div className="empty small">Nenhuma pulseira aqui.</div>}
+      {lista.slice(0, qtd).map(p => { const c = ctx.mapCat[p.categoriaId]; return <div key={p.codigo} className="lrow" style={{ cursor: "default" }}>
+        <span className="dotc" style={{ background: c ? c.cor : "#bbb" }} /><b style={{ fontFamily: "monospace", letterSpacing: ".08em", width: 80 }}>{p.codigo}</b>
+        <div className="grow small muted ell">{p.nome ? `${p.nome} · ${fmt(p.dia)} ${hhmm(p.emitidaEm)}` : c ? c.nome : "Neutra"}{p.motivoBloqueio ? ` · ${p.motivoBloqueio}` : ""}</div>
+        {p.status === "ativa" && <button className="btn sm danger" onClick={() => bloquear(p)}>Bloquear</button>}
+      </div>; })}
+    </div>
+    <VerMais total={lista.length} mostrando={qtd} onMais={() => setQtd(qtd + 20)} />
+  </>;
+}
+
+/* ---------------------------- Categorias e espaços (gestor) ---------------------------- */
+function ConfigAcesso({ ctx }) {
+  const [edit, setEdit] = useState(null);
+  const esp = espacosAcesso(ctx); const outros = ctx.locais.filter(l => !l.acesso).sort((a, b) => a.nome.localeCompare(b.nome));
+  const [qtdO, setQtdO] = useState(6);
+  async function sugeridas() {
+    try {
+      const ids = esp.map(l => l.id);
+      for (const c of CATEGORIAS_SUGERIDAS) await ctx.store.save("categorias", "c_" + uid(), { ...c, espacos: c.nome === "Staff" ? ids : ids.slice(0, 1), criadoEm: Date.now() });
+      ctx.notificar("Categorias criadas. Ajuste os espaços de cada uma.");
+    } catch (e) { ctx.notificar(traduzErro(e)); }
+  }
+  const salvarLocal = (l, d) => ctx.store.save("locais", l.id, d).catch(e => ctx.notificar(traduzErro(e)));
+  return <div className="g2">
+    <div className="card">
+      <div className="ch"><h3>Espaços com portaria</h3></div>
+      <div className="small muted" style={{ marginBottom: 10 }}>São os pins do mapa que têm controle de entrada. Lotação 0 = sem limite.</div>
+      <div className="list">
+        {esp.length === 0 && <div className="empty small">Nenhum ainda. Ative abaixo ou crie pins no mapa.</div>}
+        {esp.map(l => <div key={l.id} className="lrow" style={{ cursor: "default" }}>
+          <div className="ldot" style={{ "--c": corLocal(l) }}><Glifo tipo={l.tipo} s={15} /></div>
+          <div className="grow"><b>{l.nome}</b><div className="small muted">{(ctx.situacao.dentro[l.id] || []).length} dentro agora</div></div>
+          <label className="small">Lotação <input type="number" min="0" defaultValue={l.lotacao || 0} onBlur={e => salvarLocal(l, { lotacao: Math.max(0, +e.target.value || 0) })} style={{ width: 70, padding: "6px 8px", border: "1px solid var(--line)", borderRadius: 8 }} /></label>
+          <button className="ib" title="Tirar controle de acesso" onClick={() => salvarLocal(l, { acesso: false })}><Icon n="x" s={13} /></button>
+        </div>)}
+      </div>
+      {outros.length > 0 && <><div className="small" style={{ fontWeight: 700, margin: "16px 0 8px" }}>Outros locais do mapa</div>
+        <div className="list">{outros.slice(0, qtdO).map(l => <div key={l.id} className="lrow" style={{ cursor: "default" }}>
+          <div className="ldot" style={{ "--c": corLocal(l) }}><Glifo tipo={l.tipo} s={15} /></div><div className="grow">{l.nome}</div>
+          <button className="btn sm" onClick={() => salvarLocal(l, { acesso: true, lotacao: l.lotacao || 0 })}>Ativar portaria</button></div>)}</div>
+        <VerMais total={outros.length} mostrando={qtdO} onMais={() => setQtdO(qtdO + 6)} /></>}
+      <button className="btn sm" style={{ marginTop: 12 }} onClick={() => ctx.ir("mapa")}><Icon n="pin" s={14} />Criar novo espaço no mapa</button>
+    </div>
+    <div className="card">
+      <div className="ch"><h3>Categorias de credencial</h3><div className="grow" /><button className="btn sm pri" onClick={() => setEdit({})}><Icon n="plus" s={14} />Nova</button></div>
+      {ctx.categorias.length === 0 && <div className="empty small">Nenhuma categoria.<br /><button className="btn sm" style={{ marginTop: 10 }} onClick={sugeridas}>Criar Olheiro, Prefeitura, Convidado, Imprensa e Staff</button></div>}
+      <div className="list">{ctx.categorias.map(c => <div key={c.id} className="lrow" onClick={() => setEdit(c)}>
+        <span className="dotc" style={{ background: c.cor, width: 14, height: 14 }} />
+        <div className="grow" style={{ minWidth: 0 }}><b>{c.nome}</b><div className="small muted ell">{(c.espacos || []).map(id => (ctx.mapL[id] || {}).nome).filter(Boolean).join(", ") || "sem acesso a nenhum espaço"}</div></div>
+        <span className="small muted" style={{ textAlign: "right" }}>{c.cota ? `cota ${c.cota}/dia` : "sem cota"}{c.publica ? " · no link" : ""}{c.aprovacaoAuto ? " · aprovação no balcão" : ""}</span>
+      </div>)}</div>
+    </div>
+    {edit && <CategoriaModal ctx={ctx} inicial={edit} onClose={() => setEdit(null)} />}
+  </div>;
+}
+function CategoriaModal({ ctx, inicial, onClose }) {
+  const [c, setC] = useState({ nome: "", cor: CORES_CAT[ctx.categorias.length % CORES_CAT.length], espacos: [], cota: 0, aprovacaoAuto: false, publica: true, ...inicial });
+  const [erro, setErro] = useState(""); const set = (k, v) => setC(x => ({ ...x, [k]: v }));
+  const esp = espacosAcesso(ctx);
+  const tog = id => set("espacos", (c.espacos || []).includes(id) ? c.espacos.filter(x => x !== id) : [...(c.espacos || []), id]);
+  async function salvar() {
+    if (!c.nome.trim()) return setErro("Dê um nome à categoria.");
+    const { id, ...d } = c; const nid = id || "c_" + uid();
+    try {
+      await ctx.store.save("categorias", nid, { ...d, nome: c.nome.trim(), cota: Math.max(0, +c.cota || 0), atualizadoEm: Date.now() });
+      const novas = [...ctx.categorias.filter(x => x.id !== nid), { ...d, id: nid }];
+      await sincronizarPublico({ ...ctx, categorias: novas }); ctx.notificar("Categoria salva"); onClose();
+    } catch (e) { setErro(traduzErro(e)); }
+  }
+  async function excluir() {
+    if (ctx.credenciados.some(x => x.categoriaId === c.id)) return setErro("Há cadastros nesta categoria. Mude a categoria deles antes de excluir.");
+    if (!confirm(`Excluir a categoria ${c.nome}?`)) return;
+    try { await ctx.store.remove("categorias", c.id); await sincronizarPublico({ ...ctx, categorias: ctx.categorias.filter(x => x.id !== c.id) }); onClose(); } catch (e) { setErro(traduzErro(e)); }
+  }
+  return <Modal sm titulo={c.id ? "Editar categoria" : "Nova categoria"} onClose={onClose}
+    rodape={<>{c.id && <button className="btn danger" onClick={excluir}><Icon n="trash" s={14} />Excluir</button>}<div className="grow" /><button className="btn" onClick={onClose}>Cancelar</button><button className="btn pri" onClick={salvar}>Salvar</button></>}>
+    {erro && <div className="err">{erro}</div>}
+    <div className="fld"><label>Nome</label><input autoFocus value={c.nome} onChange={e => set("nome", e.target.value)} placeholder="Ex.: Olheiro" /></div>
+    <div className="fld"><label>Cor da pulseira</label><div className="cores">{CORES_CAT.map(x => <button key={x} type="button" className={c.cor === x ? "on" : ""} style={{ background: x }} onClick={() => set("cor", x)} />)}</div></div>
+    <div className="fld"><label>Espaços que pode entrar</label>
+      {esp.length === 0 ? <div className="small muted">Ative a portaria de algum espaço primeiro.</div> :
+        <div className="checks">{esp.map(l => <label key={l.id} className={(c.espacos || []).includes(l.id) ? "on" : ""}><input type="checkbox" checked={(c.espacos || []).includes(l.id)} onChange={() => tog(l.id)} />{l.nome}</label>)}</div>}</div>
+    <div className="fld"><label>Cota de credenciais por dia (0 = sem limite)</label><input type="number" min="0" value={c.cota} onChange={e => set("cota", e.target.value)} /></div>
+    <label className="row small" style={{ gap: 8, marginBottom: 10, cursor: "pointer" }}><input type="checkbox" checked={!!c.publica} onChange={e => set("publica", e.target.checked)} />Aparece no link de pré-cadastro</label>
+    <label className="row small" style={{ gap: 8, cursor: "pointer" }}><input type="checkbox" checked={!!c.aprovacaoAuto} onChange={e => set("aprovacaoAuto", e.target.checked)} />A equipe do balcão pode aprovar o cadastro na hora (sem gestor)</label>
+  </Modal>;
+}
+
+/* ============================== PÁGINA PÚBLICA DE PRÉ-CADASTRO ============================== */
+function PreCadastro({ orgId }) {
+  const [pub, setPub] = useState(undefined); const [f, setF] = useState({ nome: "", cpf: "", telefone: "", email: "", entidade: "", cargo: "", categoriaId: "" });
+  const [aceite, setAceite] = useState(false); const [erro, setErro] = useState(""); const [busy, setBusy] = useState(false); const [ok, setOk] = useState(null);
+  const set = (k, v) => setF(x => ({ ...x, [k]: v }));
+  useEffect(() => {
+    (async () => {
+      try {
+        if (MODO_DEMO) { Demo.load(); setPub(Demo.data.publico || null); return; }
+        await carregarFirebase(); const d = await fbDb.collection("mg_publico").doc(orgId).get(); setPub(d.exists ? d.data() : null);
+      } catch (e) { setPub(null); }
+    })();
+  }, []);
+  useEffect(() => { if (pub && pub.categorias && pub.categorias.length === 1) set("categoriaId", pub.categorias[0].id); }, [pub]);
+  async function enviar(e) {
+    e.preventDefault(); setErro("");
+    const cpf = soDig(f.cpf);
+    if (f.nome.trim().split(/\s+/).length < 2) return setErro("Informe nome e sobrenome.");
+    if (!cpfValido(cpf)) return setErro("CPF inválido. Confira os números.");
+    if (soDig(f.telefone).length < 10) return setErro("Informe o telefone com DDD.");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) return setErro("E-mail inválido.");
+    if (!f.categoriaId) return setErro("Escolha como você vem ao evento.");
+    if (!aceite) return setErro("Para continuar, aceite o uso dos dados para o credenciamento.");
+    setBusy(true);
+    const d = { cpf, nome: f.nome.trim().slice(0, 120), telefone: f.telefone.trim().slice(0, 30), email: f.email.trim().toLowerCase().slice(0, 120), entidade: f.entidade.trim().slice(0, 120), cargo: f.cargo.trim().slice(0, 80),
+      categoriaId: f.categoriaId, status: "pendente", origem: "link", token: tokenNovo(), criadoEm: Date.now(), aceiteLGPD: Date.now() };
+    try {
+      if (MODO_DEMO) { if (Demo.data.credenciados && Demo.data.credenciados[cpf]) throw { code: "permission-denied" }; Demo.save("credenciados", cpf, d); }
+      else await fbDb.collection("mg_orgs").doc(orgId).collection("credenciados").doc(cpf).set(d);
+      setOk(d);
+    } catch (er) { setErro(er && er.code === "permission-denied" ? "Este CPF já tem cadastro. Procure o balcão de credenciamento no dia." : traduzErro(er)); }
+    setBusy(false);
+  }
+  if (pub === undefined) return <div className="auth"><div style={{ color: "#fff", fontWeight: 700 }}>Carregando...</div></div>;
+  if (!pub) return <div className="auth"><div className="box"><h1>Link inválido</h1><p className="muted">Este link de pré-cadastro não existe. Confira com quem enviou.</p></div></div>;
+  if (ok) return <div className="auth"><div className="box" style={{ textAlign: "center" }}>
+    <h1>Cadastro enviado</h1>
+    <p className="muted">Obrigado, <b>{ok.nome.split(" ")[0]}</b>. No dia, apresente este QR code e um documento com foto no balcão de credenciamento para retirar sua pulseira.</p>
+    <QRImg texto={PREFIXO_CAD + ok.token} s={220} />
+    <p className="small muted">Tire um print desta tela. Se perder, é só informar o CPF no balcão.</p>
+    <p className="small"><b>{pub.nome}</b></p>
+  </div></div>;
+  if (!pub.aberto) return <div className="auth"><div className="box"><h1>{pub.nome}</h1><p className="muted">O pré-cadastro está fechado no momento.</p></div></div>;
+  return <div className="auth"><form className="box" onSubmit={enviar} style={{ width: "min(480px,100%)" }}>
+    <div className="row" style={{ marginBottom: 14 }}><div className="logo" style={{ margin: 0, width: 44, height: 44, borderRadius: "50%", background: "var(--side)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}><Bola s={24} /></div>
+      <div><h1 style={{ margin: 0, fontSize: 20 }}>{pub.nome}</h1><div className="muted small">Pré-cadastro para credenciamento</div></div></div>
+    {erro && <div className="err">{erro}</div>}
+    <div className="fld"><label>Nome completo</label><input value={f.nome} onChange={e => set("nome", e.target.value)} autoComplete="name" /></div>
+    <div className="fld"><label>CPF</label><input value={f.cpf} inputMode="numeric" onChange={e => set("cpf", mascCPF(e.target.value))} placeholder="000.000.000-00" /></div>
+    <div className="fld"><label>Telefone (WhatsApp)</label><input value={f.telefone} inputMode="tel" onChange={e => set("telefone", mascTel(e.target.value))} placeholder="(16) 99999-9999" /></div>
+    <div className="fld"><label>E-mail</label><input type="email" value={f.email} onChange={e => set("email", e.target.value)} autoComplete="email" /></div>
+    <div className="fld"><label>Vem como</label><select value={f.categoriaId} onChange={e => set("categoriaId", e.target.value)}><option value="">Escolha</option>{(pub.categorias || []).map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></div>
+    <div className="row" style={{ gap: 12 }}>
+      <div className="fld grow"><label>Clube, empresa ou órgão</label><input value={f.entidade} onChange={e => set("entidade", e.target.value)} /></div>
+      <div className="fld grow"><label>Cargo</label><input value={f.cargo} onChange={e => set("cargo", e.target.value)} /></div>
+    </div>
+    <label className="row small" style={{ gap: 8, alignItems: "flex-start", margin: "4px 0 16px", cursor: "pointer" }}><input type="checkbox" checked={aceite} onChange={e => setAceite(e.target.checked)} style={{ marginTop: 2 }} />
+      <span>Autorizo o uso destes dados apenas para o credenciamento e o controle de acesso deste evento, conforme a LGPD (Lei 13.709/2018).</span></label>
+    <button className="btn pri" style={{ width: "100%", justifyContent: "center", padding: 12 }} disabled={busy}>{busy ? "Enviando..." : "Enviar cadastro"}</button>
+  </form></div>;
+}
+
+
+const CREDENCIAR = PARAMS.get("credenciar");
+ReactDOM.createRoot(document.getElementById("root")).render(CREDENCIAR ? <PreCadastro orgId={CREDENCIAR} /> : <App />);
 </script>
 </body>
 </html>
